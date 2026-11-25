@@ -4,10 +4,10 @@ namespace backend.Interfaces;
 
 public interface ISkinService
 {
-    IEnumerable<Skin> GetSkins();
-    Skin? GetSkinById(int id);
-    Skin CreateSkin(Skin skin);
-    Skin? UpdateSkin(int id, Skin skin);
-    bool DeleteSkin(int id);
-    string GetEquippedSkinName(long id);
+    Task<IEnumerable<Skin>> GetSkinsAsync();
+    Task<Skin?> GetSkinByIdAsync(int id);
+    Task<Skin> CreateSkinAsync(Skin skin);
+    Task<Skin?> UpdateSkinAsync(int id, Skin skin);
+    Task<bool> DeleteSkinAsync(int id);
+    Task<string> GetEquippedSkinNameAsync(long id);
 }

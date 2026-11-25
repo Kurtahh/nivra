@@ -1,5 +1,3 @@
-using System.Data;
-using System.Reflection.Metadata;
 using backend.Enums;
 using backend.Interfaces;
 using backend.Models;
@@ -9,19 +7,16 @@ namespace backend.Repositories
 {
     public class ChatRepo : IChatRepo
     {
-    
         private readonly AppDbContext _context;
-        
+
         public ChatRepo(AppDbContext context)
         {
             _context = context;
         }
-    
-        public async Task<SendStatus> Add(Chat message, CancellationToken stoppingToken)
+
+        public async Task<SendStatus> AddAsync(Chat message, CancellationToken stoppingToken)
         {
-            
-            
-            if (string.IsNullOrWhiteSpace(message.Message)) 
+            if (string.IsNullOrWhiteSpace(message.Message))
             {
                 return SendStatus.MessageIsEmpty;
             }
@@ -30,23 +25,22 @@ namespace backend.Repositories
             {
                 return SendStatus.MessageAbove200;
             }
-            
+
             try
             {
                 _context.Chat.Add(message);
-                _context.SaveChanges();
+                await _context.SaveChangesAsync(stoppingToken);
             }
-            catch 
+            catch
             {
                 return SendStatus.MessageAlreadyExists;
             }
-            
+
             return SendStatus.Success;
         }
 
         public async Task<List<ChatMessageDto>> GetMessagesAsync(int count)
         {
-
             if (count <= 0) return [];
 
             return await _context.Chat
@@ -71,7 +65,5 @@ namespace backend.Repositories
                 ))
                 .ToListAsync();
         }
-
-    
     }
 }

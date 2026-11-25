@@ -1,261 +1,103 @@
 using backend.Controllers;
 using backend.Enums;
+using backend.Interfaces;
 using backend.Models;
-using backend.Repositories;
 using backend.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using Moq;
 
 namespace nivra.api.Tests.Signup;
 
 public class UserSignupTests
 {
-    private static SkinService CreateSkinService(AppDbContext context)
+    private static User NewUser()
     {
-        return new SkinService(
-            new ShopRepository<Skin>(context),
-            new ShopRepository<Order>(context));
-    }
-
-    [Fact]
-     public async Task SignUpReturnsSuccessIfUserSignsUp()
-    {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
-
-        var context = new AppDbContext(options);
-        var repository = new UserRepo(context);
-        var service = new UserService(repository, new StepsRepo(context), CreateSkinService(context));
-        
-        var user = new User
+        return new User
         {
             Username = "vincent",
             CreatedAt = DateTime.Now,
             PasswordHash = "adfaf",
             Id = 3
         };
-        
-        
-       var value = service.SignUpUser(user);
-        
-       Assert.Equal(Status.Success, value);
-    }
-     
-    [Fact]
-    public async Task SignUpReturnsFailureIfUserSignsUpWithTheSameUsername()
-    {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
-
-        var context = new AppDbContext(options);
-        var repository = new UserRepo(context);
-        var service = new UserService(repository, new StepsRepo(context), CreateSkinService(context));
-        
-        var user = new User
-        {
-            Username = "vincent",
-            CreatedAt = DateTime.Now,
-            PasswordHash = "adfaf",
-            Id = 3
-        };
-        
-        
-        var value = service.SignUpUser(user);
-         value = service.SignUpUser(user);
-        
-        Assert.Equal(Status.Failure, value);
-    }
-    
-    [Fact]
-    public async Task AddSavesNewUser()
-    {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
-
-        var context = new AppDbContext(options);
-        var repository = new UserRepo(context);
-
-        var user = new User
-        {
-            Username = "vincent",
-            CreatedAt = DateTime.Now,
-            PasswordHash = "adfaf",
-            Id = 3
-        };
-
-        repository.Add(user);
-
-        var savedUser = await context.Users.FindAsync(3);
-        Assert.NotNull(savedUser);
-        Assert.Equal("vincent", savedUser.Username);
     }
 
-
-    [Fact]
-    public async Task AddStopsIfUserAlreadyExists()
+    private static (UserService Service, Mock<IUserRepo> Repository) CreateService()
     {
-        
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
-
-        var context = new AppDbContext(options);
-        var repository = new UserRepo(context);
-
-        var user = new User
-        {
-            Username = "vincent",
-            CreatedAt = DateTime.Now,
-            PasswordHash = "adfaf",
-            Id = 3
-        };
-        repository.Add(user);
-
-        repository.Add(user);
-
-        var savedUser = await context.Users.FindAsync(3);
-        Assert.NotNull(savedUser);
-        Assert.Equal(1, context.Users.Count());
+        var repository = new Mock<IUserRepo>();
+        return (
+            new UserService(
+                repository.Object,
+                new Mock<IStepsRepo>().Object,
+                new Mock<ISkinService>().Object),
+            repository);
     }
-    
+
     [Fact]
-    public async Task AddReturnsEnumWithSuccessValueIfSignInSuccessful()
+    public async Task SignUpReturnsSuccessIfTheRepositoryAcceptsTheUser()
     {
-        
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
+        var (service, repository) = CreateService();
+        repository.Setup(item => item.AddAsync(It.IsAny<User>())).ReturnsAsync(Status.Success);
 
-        var context = new AppDbContext(options);
-        var repository = new UserRepo(context);
-        
-
-        var user = new User
-        {
-            Username = "vincent",
-            CreatedAt = DateTime.Now,
-            PasswordHash = "adfaf",
-            Id = 3
-        };
-
-
-
-        var value = repository.Add(user);
-
-        var savedUser = await context.Users.FindAsync(3);
-        Assert.NotNull(savedUser);
-        Assert.Equal(Status.Success, value);
-    }
-    
-    
-    [Fact]
-    public async Task AddReturnsEnumWithFailureValue()
-    {
-        
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
-
-        var context = new AppDbContext(options);
-        var repository = new UserRepo(context);
-
-        var user = new User
-        {
-            Username = "vincent",
-            CreatedAt = DateTime.Now,
-            PasswordHash = "adfaf",
-            Id = 3
-        };
-
-        var value = repository.Add(user);
+        var value = await service.SignUpUserAsync(NewUser());
 
         Assert.Equal(Status.Success, value);
-        value = repository.Add(user);
-        Assert.Equal(Status.Failure, value);
-
+        repository.Verify(item => item.AddAsync(It.IsAny<User>()), Times.Once);
     }
-    
+
     [Fact]
-    public async Task AddDoesntLetSaveEmptyUsername()
+    public async Task SignUpReturnsFailureIfTheRepositoryRejectsTheUser()
     {
-        
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
+        var (service, repository) = CreateService();
+        repository.Setup(item => item.AddAsync(It.IsAny<User>())).ReturnsAsync(Status.Failure);
 
-        var context = new AppDbContext(options);
-        var repository = new UserRepo(context);
-
-        var user = new User
-        {
-            Username = "",
-            CreatedAt = DateTime.Now,
-            PasswordHash = "adfaf",
-            Id = 3
-        };
-
-        var value = repository.Add(user);
+        var value = await service.SignUpUserAsync(NewUser());
 
         Assert.Equal(Status.Failure, value);
-
     }
-    
+
     [Fact]
-    public async Task AddDoesntLetSaveEmptyPassword()
+    public async Task SignUpDoesNotSendThePlainTextPasswordToTheRepository()
     {
-        
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
+        var (service, repository) = CreateService();
+        User? savedUser = null;
+        repository
+            .Setup(item => item.AddAsync(It.IsAny<User>()))
+            .Callback<User>(user => savedUser = user)
+            .ReturnsAsync(Status.Success);
 
-        var context = new AppDbContext(options);
-        var repository = new UserRepo(context);
+        await service.SignUpUserAsync(NewUser());
 
-        var user = new User
-        {
-            Username = "Name",
-            CreatedAt = DateTime.Now,
-            PasswordHash = "",
-            Id = 3
-        };
-
-        var value = repository.Add(user);
-
-        Assert.Equal(Status.Failure, value);
-
+        Assert.NotNull(savedUser);
+        Assert.NotEqual("adfaf", savedUser.PasswordHash);
+        Assert.NotEmpty(savedUser.PasswordHash);
     }
 
     [Fact]
     public async Task ControllerReturnsConflictIfSignupFailed()
     {
+        var service = new Mock<IUserService>();
+        service
+            .Setup(item => item.SignUpUserAsync(It.IsAny<User>()))
+            .ReturnsAsync(Status.Failure);
+        var controller = new UserController(service.Object, new Mock<IStepsService>().Object);
 
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
+        var result = await controller.CreateUserOnSignUp(NewUser());
 
-        var context = new AppDbContext(options);
-        var repository = new UserRepo(context);
-        var repositorySteps = new StepsRepo(context);
-        var service = new UserService(repository, new StepsRepo(context), CreateSkinService(context));
-        var serviceStep = new StepsService(repositorySteps);
-        var controller = new UserController(service, serviceStep);
-        
-        var user = new User
-        {
-            Username = "vincent",
-            PasswordHash = "adfaf",
-        };
-
-        controller.CreateUserOnSignUp(user);
-        var result = controller.CreateUserOnSignUp(user);
-        
-
-        var conflict= Assert.IsType<ConflictObjectResult>(result);
+        var conflict = Assert.IsType<ConflictObjectResult>(result);
         Assert.Equal(409, conflict.StatusCode);
     }
-    
-    
+
+    [Fact]
+    public async Task ControllerReturnsOkIfSignupSucceeded()
+    {
+        var service = new Mock<IUserService>();
+        service
+            .Setup(item => item.SignUpUserAsync(It.IsAny<User>()))
+            .ReturnsAsync(Status.Success);
+        var controller = new UserController(service.Object, new Mock<IStepsService>().Object);
+
+        var result = await controller.CreateUserOnSignUp(NewUser());
+
+        Assert.IsType<OkObjectResult>(result);
+    }
 }

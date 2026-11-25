@@ -1,136 +1,159 @@
 using backend.Controllers;
+using backend.Exceptions;
+using backend.Interfaces;
 using backend.Models;
 using backend.Models.Requests;
-using backend.Repositories;
 using backend.Services;
 using Microsoft.AspNetCore.Mvc;
+using Moq;
 
 namespace nivra.api.Tests.Steps;
 
 public class StepsTests
 {
-    private static (StepsService Service, StepsRepo Repository, AppDbContext Context) CreateService()
+    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.Now);
+
+    [Fact]
+    public async Task Service_LogsStepsForTheFirstTime()
     {
-        var context = TestDb.Create();
-        var repository = new StepsRepo(context);
-        return (new StepsService(repository), repository, context);
+        var repository = new Mock<IStepsRepo>();
+        repository
+            .Setup(item => item.EntryByDateAsync(Today, 1))
+            .ReturnsAsync((StepEntry?)null);
+        var service = new StepsService(repository.Object);
+
+        await service.LogStepsAsync(100, 1);
+
+        repository.Verify(
+            item => item.AddAsync(It.Is<StepEntry>(entry =>
+                entry.StepCount == 100 &&
+                entry.UserId == 1 &&
+                entry.Date == Today)),
+            Times.Once);
+        repository.Verify(item => item.UpdateAsync(It.IsAny<StepEntry>()), Times.Never);
     }
 
     [Fact]
-    public void Repository_ReturnsEntryForTheGivenDateAndUser()
+    public async Task Service_OverridesStepsWhenTheNewCountIsHigher()
     {
-        var context = TestDb.Create();
-        var repository = new StepsRepo(context);
-        var date = new DateOnly(2026, 10, 1);
-        repository.Add(new StepEntry { Date = date, StepCount = 100, UserId = 1 });
+        var repository = new Mock<IStepsRepo>();
+        repository
+            .Setup(item => item.EntryByDateAsync(Today, 1))
+            .ReturnsAsync(new StepEntry { Id = 5, Date = Today, StepCount = 100, UserId = 1 });
+        var service = new StepsService(repository.Object);
 
-        var entry = repository.EntryByDate(date, 1);
+        await service.LogStepsAsync(250, 1);
 
-        Assert.NotNull(entry);
-        Assert.Equal(100, entry.StepCount);
-        Assert.Null(repository.EntryByDate(date, 2));
+        repository.Verify(
+            item => item.UpdateAsync(It.Is<StepEntry>(entry => entry.Id == 5 && entry.StepCount == 250)),
+            Times.Once);
+        repository.Verify(item => item.AddAsync(It.IsAny<StepEntry>()), Times.Never);
     }
 
     [Fact]
-    public void Repository_UpdatesAnExistingEntry()
+    public async Task Service_RejectsANewCountThatDoesNotExceedTheStoredCount()
     {
-        var context = TestDb.Create();
-        var repository = new StepsRepo(context);
-        var date = new DateOnly(2026, 10, 1);
-        var entry = new StepEntry { Date = date, StepCount = 100, UserId = 1 };
-        repository.Add(entry);
+        var repository = new Mock<IStepsRepo>();
+        repository
+            .Setup(item => item.EntryByDateAsync(Today, 1))
+            .ReturnsAsync(new StepEntry { Id = 5, Date = Today, StepCount = 100, UserId = 1 });
+        var service = new StepsService(repository.Object);
 
-        entry.StepCount = 250;
-        repository.Update(entry);
+        var exception = await Assert.ThrowsAsync<StepCountNotIncreasedException>(
+            () => service.LogStepsAsync(100, 1));
 
-        Assert.Equal(250, repository.EntryByDate(date, 1)!.StepCount);
-    }
-
-    [Fact]
-    public void Service_LogsStepsForTheFirstTime()
-    {
-        var (service, repository, _) = CreateService();
-        var today = DateOnly.FromDateTime(DateTime.Now);
-
-        service.LogSteps(100, 1);
-
-        var entry = repository.EntryByDate(today, 1);
-        Assert.NotNull(entry);
-        Assert.Equal(100, entry.StepCount);
-    }
-
-    [Fact]
-    public void Service_OverridesStepsWhenTheNewCountIsHigher()
-    {
-        var (service, repository, context) = CreateService();
-        var today = DateOnly.FromDateTime(DateTime.Now);
-
-        service.LogSteps(100, 1);
-        service.LogSteps(250, 1);
-
-        var entry = repository.EntryByDate(today, 1);
-        Assert.NotNull(entry);
-        Assert.Equal(250, entry.StepCount);
-        Assert.Single(context.StepEntries);
-    }
-
-    [Fact]
-    public void Service_RejectsANewCountThatDoesNotExceedTheStoredCount()
-    {
-        var (service, _, _) = CreateService();
-        service.LogSteps(100, 1);
-
-        Assert.Throws<ArgumentException>(() => service.LogSteps(100, 1));
-        Assert.Throws<ArgumentException>(() => service.LogSteps(50, 1));
+        Assert.Equal(100, exception.CurrentSteps);
+        Assert.Equal(100, exception.SubmittedSteps);
+        repository.Verify(item => item.UpdateAsync(It.IsAny<StepEntry>()), Times.Never);
     }
 
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void Service_RejectsNonPositiveStepCounts(int stepCount)
+    public async Task Service_RejectsNonPositiveStepCounts(int stepCount)
     {
-        var (service, _, _) = CreateService();
+        var repository = new Mock<IStepsRepo>();
+        var service = new StepsService(repository.Object);
 
-        Assert.Throws<ArgumentException>(() => service.LogSteps(stepCount, 1));
+        await Assert.ThrowsAsync<ArgumentException>(() => service.LogStepsAsync(stepCount, 1));
+
+        repository.Verify(item => item.EntryByDateAsync(It.IsAny<DateOnly>(), It.IsAny<long>()), Times.Never);
     }
 
     [Fact]
-    public void Service_ReturnsTodaysSteps()
+    public async Task Service_ReturnsTodaysSteps()
     {
-        var (service, _, _) = CreateService();
-        service.LogSteps(321, 5);
+        var repository = new Mock<IStepsRepo>();
+        repository
+            .Setup(item => item.EntryByDateAsync(Today, 5))
+            .ReturnsAsync(new StepEntry { Date = Today, StepCount = 321, UserId = 5 });
+        var service = new StepsService(repository.Object);
 
-        Assert.Equal(321, service.GetTodaySteps(5));
+        Assert.Equal(321, await service.GetTodayStepsAsync(5));
     }
 
     [Fact]
-    public void Service_ReturnsZeroWhenThereAreNoStepsToday()
+    public async Task Service_ReturnsZeroWhenThereAreNoStepsToday()
     {
-        var (service, _, _) = CreateService();
+        var repository = new Mock<IStepsRepo>();
+        repository
+            .Setup(item => item.EntryByDateAsync(Today, 5))
+            .ReturnsAsync((StepEntry?)null);
+        var service = new StepsService(repository.Object);
 
-        Assert.Equal(0, service.GetTodaySteps(5));
+        Assert.Equal(0, await service.GetTodayStepsAsync(5));
     }
 
     [Fact]
-    public void Controller_ReturnsOkForAValidEntry()
+    public async Task Controller_ReturnsOkForAValidEntry()
     {
-        var (service, _, _) = CreateService();
-        var controller = new StepsController(service);
+        var service = new Mock<IStepsService>();
+        var controller = new StepsController(service.Object);
 
-        var result = controller.CreateStepEntry(new CreateStepEntryRequest { StepCount = 10, UserId = 1 });
+        var result = await controller.CreateStepEntry(
+            new CreateStepEntryRequest { StepCount = 10, UserId = 1 });
 
         Assert.IsType<OkResult>(result);
-        Assert.Equal(10, service.GetTodaySteps(1));
+        service.Verify(item => item.LogStepsAsync(10, 1), Times.Once);
     }
 
     [Fact]
-    public void Controller_ReturnsBadRequestForAnInvalidEntry()
+    public async Task Controller_ReturnsBadRequestForAnInvalidEntry()
     {
-        var (service, _, _) = CreateService();
-        var controller = new StepsController(service);
+        var service = new Mock<IStepsService>();
+        service
+            .Setup(item => item.LogStepsAsync(0, 1))
+            .ThrowsAsync(new ArgumentException("Your step count must exceed 0"));
+        var controller = new StepsController(service.Object);
 
-        var result = controller.CreateStepEntry(new CreateStepEntryRequest { StepCount = 0, UserId = 1 });
+        var result = await controller.CreateStepEntry(
+            new CreateStepEntryRequest { StepCount = 0, UserId = 1 });
 
         Assert.IsType<BadRequestObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task Controller_ReturnsConflictWithDetailsWhenStepsDoNotIncrease()
+    {
+        var service = new Mock<IStepsService>();
+        service
+            .Setup(item => item.LogStepsAsync(50, 1))
+            .ThrowsAsync(new StepCountNotIncreasedException(100, 50));
+        var controller = new StepsController(service.Object);
+
+        var result = await controller.CreateStepEntry(
+            new CreateStepEntryRequest { StepCount = 50, UserId = 1 });
+
+        var conflict = Assert.IsType<ConflictObjectResult>(result);
+        Assert.Equal(409, conflict.StatusCode);
+        Assert.Equal(
+            "step_count_not_increased",
+            conflict.Value!.GetType().GetProperty("code")!.GetValue(conflict.Value));
+        Assert.Equal(
+            100,
+            conflict.Value!.GetType().GetProperty("currentSteps")!.GetValue(conflict.Value));
+        Assert.Equal(
+            50,
+            conflict.Value!.GetType().GetProperty("submittedSteps")!.GetValue(conflict.Value));
     }
 }

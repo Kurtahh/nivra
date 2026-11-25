@@ -1,26 +1,27 @@
 using backend.Interfaces;
 using backend.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Repositories
 {
     public class HealthTipRepo : IHealthTipRepo
     {
         private readonly AppDbContext _context;
-        
+
         public HealthTipRepo(AppDbContext context)
         {
             _context = context;
         }
 
-        public IEnumerable<HealthTip> GetAll()
+        public async Task<IEnumerable<HealthTip>> GetAllAsync()
         {
-            return _context.HealthTips;
+            return await _context.HealthTips.ToListAsync();
         }
 
-        public void Add(HealthTip tip)
+        public async Task AddAsync(HealthTip tip)
         {
             _context.Add(tip);
-            _context.SaveChanges();
+            await _context.SaveChangesAsync();
         }
     }
 }

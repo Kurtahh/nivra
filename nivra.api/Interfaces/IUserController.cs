@@ -5,7 +5,8 @@ namespace backend.Interfaces;
 
 public interface IUserController
 {
-    IActionResult CreateUserOnSignUp(User user);
-    IActionResult AuthenticateUser(User user);
-    int GetTodaySteps(long id);
+    Task<IActionResult> CreateUserOnSignUp(User user);
+    Task<IActionResult> AuthenticateUser(User user);
+    Task<IActionResult> GetTodaySteps(long id);
+    Task<IActionResult> GetUserInfo(string username);
 }

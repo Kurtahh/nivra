@@ -4,9 +4,9 @@ namespace backend.Interfaces;
 
 public interface IOrderService
 {
-    IEnumerable<Order> GetOrders();
-    Order? GetOrderById(int id);
-    Order CreateOrder(Order order);
-    Order? UpdateOrder(int id, Order order);
-    bool DeleteOrder(int id);
+    Task<IEnumerable<Order>> GetOrdersAsync();
+    Task<Order?> GetOrderByIdAsync(int id);
+    Task<Order> CreateOrderAsync(Order order);
+    Task<Order?> UpdateOrderAsync(int id, Order order);
+    Task<bool> DeleteOrderAsync(int id);
 }

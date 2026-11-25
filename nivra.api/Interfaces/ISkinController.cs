@@ -5,9 +5,9 @@ namespace backend.Interfaces;
 
 public interface ISkinController
 {
-    IActionResult GetSkins();
-    IActionResult GetSkinById(int id);
-    IActionResult CreateSkin(Skin skin);
-    IActionResult UpdateSkin(int id, Skin skin);
-    IActionResult DeleteSkin(int id);
+    Task<IActionResult> GetSkins();
+    Task<IActionResult> GetSkinById(int id);
+    Task<IActionResult> CreateSkin(Skin skin);
+    Task<IActionResult> UpdateSkin(int id, Skin skin);
+    Task<IActionResult> DeleteSkin(int id);
 }

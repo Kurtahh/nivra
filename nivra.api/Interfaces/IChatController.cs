@@ -5,6 +5,6 @@ namespace backend.Interfaces;
 
 public interface IChatController
 {
-    IActionResult SendUserMessage(Chat chat);
+    Task<IActionResult> SendUserMessage(Chat chat);
     Task<IActionResult> GetMessages(int? count);
 }

@@ -1,48 +1,45 @@
 using backend.Controllers;
+using backend.Interfaces;
 using backend.Models;
-using backend.Repositories;
-using backend.Services;
 using Microsoft.AspNetCore.Mvc;
+using Moq;
 
 namespace nivra.api.Tests.Shop;
 
 public class AccountTests
 {
-    private static (AccountController Controller, ShopRepository<Account> Repository)
-        CreateController()
-    {
-        var context = TestDb.Create();
-        var repository = new ShopRepository<Account>(context);
-        var service = new AccountService(repository);
-        return (new AccountController(service), repository);
-    }
-
     private static Account NewAccount(int id = 0, string name = "Savings", int balance = 100)
     {
         return new Account { Id = id, Name = name, Balance = balance };
     }
 
     [Fact]
-    public void GetAccounts_ReturnsAllAccounts()
+    public async Task GetAccounts_ReturnsAllAccounts()
     {
-        var (controller, repository) = CreateController();
-        repository.Add(NewAccount(name: "First"));
-        repository.Add(NewAccount(name: "Second"));
+        var service = new Mock<IAccountService>();
+        service
+            .Setup(item => item.GetAccountsAsync())
+            .ReturnsAsync(new[] { NewAccount(name: "First"), NewAccount(name: "Second") });
+        var controller = new AccountController(service.Object);
 
-        var result = controller.GetAccounts();
+        var result = await controller.GetAccounts();
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var accounts = Assert.IsAssignableFrom<IEnumerable<Account>>(ok.Value);
         Assert.Equal(new[] { "First", "Second" }, accounts.Select(account => account.Name));
+        service.Verify(item => item.GetAccountsAsync(), Times.Once);
     }
 
     [Fact]
-    public void GetAccountById_ReturnsAccount_WhenItExists()
+    public async Task GetAccountById_ReturnsAccount_WhenItExists()
     {
-        var (controller, repository) = CreateController();
-        repository.Add(NewAccount(id: 7, name: "Wallet", balance: 42));
+        var service = new Mock<IAccountService>();
+        service
+            .Setup(item => item.GetAccountByIdAsync(7))
+            .ReturnsAsync(NewAccount(id: 7, name: "Wallet", balance: 42));
+        var controller = new AccountController(service.Object);
 
-        var result = controller.GetAccountById(7);
+        var result = await controller.GetAccountById(7);
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var account = Assert.IsType<Account>(ok.Value);
@@ -51,105 +48,138 @@ public class AccountTests
     }
 
     [Fact]
-    public void GetAccountById_ReturnsNotFound_WhenItDoesNotExist()
+    public async Task GetAccountById_ReturnsNotFound_WhenItDoesNotExist()
     {
-        var (controller, _) = CreateController();
+        var service = new Mock<IAccountService>();
+        service.Setup(item => item.GetAccountByIdAsync(404)).ReturnsAsync((Account?)null);
+        var controller = new AccountController(service.Object);
 
-        var result = controller.GetAccountById(404);
+        var result = await controller.GetAccountById(404);
 
         var notFound = Assert.IsType<NotFoundObjectResult>(result);
         Assert.Equal(404, notFound.StatusCode);
     }
 
     [Fact]
-    public void CreateAccount_ReturnsCreatedAndPersistsTheAccount()
+    public async Task CreateAccount_ReturnsCreatedWithTheServiceResult()
     {
-        var (controller, repository) = CreateController();
+        var service = new Mock<IAccountService>();
+        service
+            .Setup(item => item.CreateAccountAsync(It.IsAny<Account>()))
+            .ReturnsAsync((Account account) =>
+            {
+                account.Id = 99;
+                return account;
+            });
+        var controller = new AccountController(service.Object);
 
-        var result = controller.CreateAccount(NewAccount(id: 99, name: "New", balance: 10));
+        var result = await controller.CreateAccount(NewAccount(name: "New", balance: 10));
 
         var created = Assert.IsType<CreatedAtActionResult>(result);
         var account = Assert.IsType<Account>(created.Value);
+        Assert.Equal(99, account.Id);
         Assert.Equal("New", account.Name);
         Assert.Equal(10, account.Balance);
-        Assert.Contains(repository.GetAllItems(), item => item.Name == "New");
+        service.Verify(item => item.CreateAccountAsync(It.IsAny<Account>()), Times.Once);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void CreateAccount_ReturnsBadRequest_WhenNameIsEmpty(string name)
+    public async Task CreateAccount_ReturnsBadRequest_WhenTheServiceRejectsTheName(string name)
     {
-        var (controller, _) = CreateController();
+        var service = new Mock<IAccountService>();
+        service
+            .Setup(item => item.CreateAccountAsync(It.IsAny<Account>()))
+            .ThrowsAsync(new ArgumentException("Account name cannot be empty."));
+        var controller = new AccountController(service.Object);
 
-        var result = controller.CreateAccount(NewAccount(name: name));
+        var result = await controller.CreateAccount(NewAccount(name: name));
 
         Assert.IsType<BadRequestObjectResult>(result);
     }
 
     [Fact]
-    public void CreateAccount_ReturnsBadRequest_WhenBalanceIsNegative()
+    public async Task CreateAccount_ReturnsBadRequest_WhenTheServiceRejectsTheBalance()
     {
-        var (controller, _) = CreateController();
+        var service = new Mock<IAccountService>();
+        service
+            .Setup(item => item.CreateAccountAsync(It.IsAny<Account>()))
+            .ThrowsAsync(new ArgumentException("Account balance cannot be negative."));
+        var controller = new AccountController(service.Object);
 
-        var result = controller.CreateAccount(NewAccount(balance: -1));
+        var result = await controller.CreateAccount(NewAccount(balance: -1));
 
         Assert.IsType<BadRequestObjectResult>(result);
     }
 
     [Fact]
-    public void UpdateAccount_ReturnsOkAndSavesTheChanges()
+    public async Task UpdateAccount_ReturnsOkWithTheServiceResult()
     {
-        var (controller, repository) = CreateController();
-        repository.Add(NewAccount(id: 3, name: "Old", balance: 5));
+        var service = new Mock<IAccountService>();
+        service
+            .Setup(item => item.UpdateAccountAsync(3, It.IsAny<Account>()))
+            .ReturnsAsync(NewAccount(id: 3, name: "Updated", balance: 50));
+        var controller = new AccountController(service.Object);
 
-        var result = controller.UpdateAccount(3, NewAccount(name: "Updated", balance: 50));
+        var result = await controller.UpdateAccount(3, NewAccount(name: "Updated", balance: 50));
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var account = Assert.IsType<Account>(ok.Value);
         Assert.Equal("Updated", account.Name);
         Assert.Equal(50, account.Balance);
-        Assert.Equal("Updated", repository.GetByIdNullable(3)!.Name);
+        service.Verify(item => item.UpdateAccountAsync(3, It.IsAny<Account>()), Times.Once);
     }
 
     [Fact]
-    public void UpdateAccount_ReturnsNotFound_WhenItDoesNotExist()
+    public async Task UpdateAccount_ReturnsNotFound_WhenItDoesNotExist()
     {
-        var (controller, _) = CreateController();
+        var service = new Mock<IAccountService>();
+        service
+            .Setup(item => item.UpdateAccountAsync(404, It.IsAny<Account>()))
+            .ReturnsAsync((Account?)null);
+        var controller = new AccountController(service.Object);
 
-        var result = controller.UpdateAccount(404, NewAccount());
+        var result = await controller.UpdateAccount(404, NewAccount());
 
         Assert.IsType<NotFoundObjectResult>(result);
     }
 
     [Fact]
-    public void UpdateAccount_ReturnsBadRequest_WhenTheNewValuesAreInvalid()
+    public async Task UpdateAccount_ReturnsBadRequest_WhenTheServiceRejectsTheNewValues()
     {
-        var (controller, _) = CreateController();
+        var service = new Mock<IAccountService>();
+        service
+            .Setup(item => item.UpdateAccountAsync(1, It.IsAny<Account>()))
+            .ThrowsAsync(new ArgumentException("Account name cannot be empty."));
+        var controller = new AccountController(service.Object);
 
-        var result = controller.UpdateAccount(1, NewAccount(name: " "));
+        var result = await controller.UpdateAccount(1, NewAccount(name: " "));
 
         Assert.IsType<BadRequestObjectResult>(result);
     }
 
     [Fact]
-    public void DeleteAccount_ReturnsNoContentAndRemovesTheAccount()
+    public async Task DeleteAccount_ReturnsNoContent_WhenTheServiceDeletesTheAccount()
     {
-        var (controller, repository) = CreateController();
-        repository.Add(NewAccount(id: 8));
+        var service = new Mock<IAccountService>();
+        service.Setup(item => item.DeleteAccountAsync(8)).ReturnsAsync(true);
+        var controller = new AccountController(service.Object);
 
-        var result = controller.DeleteAccount(8);
+        var result = await controller.DeleteAccount(8);
 
         Assert.IsType<NoContentResult>(result);
-        Assert.Null(repository.GetByIdNullable(8));
+        service.Verify(item => item.DeleteAccountAsync(8), Times.Once);
     }
 
     [Fact]
-    public void DeleteAccount_ReturnsNotFound_WhenItDoesNotExist()
+    public async Task DeleteAccount_ReturnsNotFound_WhenItDoesNotExist()
     {
-        var (controller, _) = CreateController();
+        var service = new Mock<IAccountService>();
+        service.Setup(item => item.DeleteAccountAsync(404)).ReturnsAsync(false);
+        var controller = new AccountController(service.Object);
 
-        var result = controller.DeleteAccount(404);
+        var result = await controller.DeleteAccount(404);
 
         Assert.IsType<NotFoundObjectResult>(result);
     }

@@ -44,10 +44,11 @@ builder.Services.AddHostedService<QueuedHostedService>();
 
 var app = builder.Build();
 
-var dbConnectCheck = app.Services.CreateScope();
-var scopedDbContext = dbConnectCheck.ServiceProvider.GetRequiredService<AppDbContext>();
-Console.WriteLine(scopedDbContext.Database.CanConnect() ? "Connected!" : "Could not connect.");
-dbConnectCheck.Dispose();
+await using (var dbConnectCheck = app.Services.CreateAsyncScope())
+{
+    var scopedDbContext = dbConnectCheck.ServiceProvider.GetRequiredService<AppDbContext>();
+    Console.WriteLine(await scopedDbContext.Database.CanConnectAsync() ? "Connected!" : "Could not connect.");
+}
 
 app.UseCors("AllowFrontend");
 
@@ -62,3 +63,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

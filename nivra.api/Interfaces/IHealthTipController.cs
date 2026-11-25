@@ -4,5 +4,5 @@ namespace backend.Interfaces;
 
 public interface IHealthTipController
 {
-    IActionResult GetRandomTip();
+    Task<IActionResult> GetRandomTip();
 }

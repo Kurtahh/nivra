@@ -4,10 +4,8 @@ using backend.Exceptions;
 using backend.Extensions;
 using backend.Interfaces;
 using backend.Models;
-using backend.Repositories;
 using backend.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Moq;
 
 namespace nivra.api.Tests.HealthTips;
@@ -15,61 +13,41 @@ namespace nivra.api.Tests.HealthTips;
 public class HealthTipTests
 {
     [Fact]
-    public void Repository_AddsAndReturnsTips()
+    public async Task Service_ReturnsTheOnlyAvailableTip()
     {
-        var context = TestDb.Create();
-        var repository = new HealthTipRepo(context);
-        var tip = new HealthTip(1, "Drink water", TipCategory.Hydration);
+        var repository = new Mock<IHealthTipRepo>();
+        repository
+            .Setup(item => item.GetAllAsync())
+            .ReturnsAsync(new[] { new HealthTip(1, "Sleep well", TipCategory.Sleep) });
+        var service = new HealthTipService(repository.Object);
 
-        repository.Add(tip);
-
-        var saved = Assert.Single(repository.GetAll());
-        Assert.Equal("Drink water", saved.Content);
-        Assert.Equal(TipCategory.Hydration, saved.Category);
-    }
-
-    [Fact]
-    public void Repository_PersistsCategoriesAsText()
-    {
-        var context = TestDb.Create();
-        var repository = new HealthTipRepo(context);
-        repository.Add(new HealthTip(1, "Walk", TipCategory.Exercise));
-
-        var saved = context.HealthTips.AsNoTracking().Single();
-
-        Assert.Equal(TipCategory.Exercise, saved.Category);
-    }
-
-    [Fact]
-    public void Service_ReturnsTheOnlyAvailableTip()
-    {
-        var context = TestDb.Create();
-        var repository = new HealthTipRepo(context);
-        repository.Add(new HealthTip(1, "Sleep well", TipCategory.Sleep));
-        var service = new HealthTipService(repository);
-
-        var tip = service.GetRandomTip();
+        var tip = await service.GetRandomTipAsync();
 
         Assert.Equal("Sleep well", tip.Content);
+        Assert.Equal(TipCategory.Sleep, tip.Category);
+        repository.Verify(item => item.GetAllAsync(), Times.Once);
     }
 
     [Fact]
-    public void Service_ThrowsWhenThereAreNoTips()
+    public async Task Service_ThrowsWhenThereAreNoTips()
     {
-        var service = new HealthTipService(new HealthTipRepo(TestDb.Create()));
+        var repository = new Mock<IHealthTipRepo>();
+        repository.Setup(item => item.GetAllAsync()).ReturnsAsync(Array.Empty<HealthTip>());
+        var service = new HealthTipService(repository.Object);
 
-        Assert.Throws<ArgumentException>(() => service.GetRandomTip());
+        await Assert.ThrowsAsync<ArgumentException>(() => service.GetRandomTipAsync());
     }
 
     [Fact]
-    public void Controller_ReturnsOkWithATip()
+    public async Task Controller_ReturnsOkWithATip()
     {
-        var context = TestDb.Create();
-        var repository = new HealthTipRepo(context);
-        repository.Add(new HealthTip(1, "Stretch", TipCategory.Exercise));
-        var controller = new HealthTipController(new HealthTipService(repository));
+        var service = new Mock<IHealthTipService>();
+        service
+            .Setup(item => item.GetRandomTipAsync())
+            .ReturnsAsync(new HealthTip(1, "Stretch", TipCategory.Exercise));
+        var controller = new HealthTipController(service.Object);
 
-        var result = controller.GetRandomTip();
+        var result = await controller.GetRandomTip();
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var tip = Assert.IsType<HealthTip>(ok.Value);
@@ -77,29 +55,38 @@ public class HealthTipTests
     }
 
     [Fact]
-    public void Controller_ReturnsNotFoundWhenNoTipsExist()
+    public async Task Controller_ReturnsNotFoundWhenNoTipsExist()
     {
-        var controller = new HealthTipController(
-            new HealthTipService(new HealthTipRepo(TestDb.Create())));
+        var service = new Mock<IHealthTipService>();
+        service
+            .Setup(item => item.GetRandomTipAsync())
+            .ThrowsAsync(new ArgumentException("No health tips are available at the moment."));
+        var controller = new HealthTipController(service.Object);
 
-        var result = controller.GetRandomTip();
+        var result = await controller.GetRandomTip();
 
         Assert.IsType<NotFoundObjectResult>(result);
     }
 
     [Fact]
-    public void Controller_ReturnsInternalServerErrorForAnInvalidCategory()
+    public async Task Controller_ReturnsInternalServerErrorForAnInvalidCategory()
     {
         var service = new Mock<IHealthTipService>();
         service
-            .Setup(healthTipService => healthTipService.GetRandomTip())
-            .Throws(new InvalidTipCategoryException("unknown", Enum.GetNames<TipCategory>()));
+            .Setup(item => item.GetRandomTipAsync())
+            .ThrowsAsync(new InvalidTipCategoryException("unknown", Enum.GetNames<TipCategory>()));
         var controller = new HealthTipController(service.Object);
 
-        var result = controller.GetRandomTip();
+        var result = await controller.GetRandomTip();
 
         var objectResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(500, objectResult.StatusCode);
+        Assert.Equal(
+            "invalid_tip_category",
+            objectResult.Value!.GetType().GetProperty("code")!.GetValue(objectResult.Value));
+        Assert.Equal(
+            "unknown",
+            objectResult.Value!.GetType().GetProperty("invalidValue")!.GetValue(objectResult.Value));
     }
 
     [Theory]

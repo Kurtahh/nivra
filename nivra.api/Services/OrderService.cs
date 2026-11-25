@@ -12,31 +12,31 @@ public class OrderService : IOrderService
         _repository = repository;
     }
 
-    public IEnumerable<Order> GetOrders()
+    public async Task<IEnumerable<Order>> GetOrdersAsync()
     {
-        return _repository.GetAllItems();
+        return await _repository.GetAllItemsAsync();
     }
 
-    public Order? GetOrderById(int id)
+    public async Task<Order?> GetOrderByIdAsync(int id)
     {
-        return _repository.GetByIdNullable(id);
+        return await _repository.GetByIdNullableAsync(id);
     }
 
-    public Order CreateOrder(Order order)
+    public async Task<Order> CreateOrderAsync(Order order)
     {
         ValidateOrder(order);
 
         order.Id = 0;
-        _repository.Add(order);
+        await _repository.AddAsync(order);
 
         return order;
     }
 
-    public Order? UpdateOrder(int id, Order order)
+    public async Task<Order?> UpdateOrderAsync(int id, Order order)
     {
         ValidateOrder(order);
 
-        var existingOrder = _repository.GetByIdNullable(id);
+        var existingOrder = await _repository.GetByIdNullableAsync(id);
         if (existingOrder == null)
         {
             return null;
@@ -45,20 +45,20 @@ public class OrderService : IOrderService
         existingOrder.Name = order.Name;
         existingOrder.Price = order.Price;
 
-        _repository.Update(existingOrder);
+        await _repository.UpdateAsync(existingOrder);
 
         return existingOrder;
     }
 
-    public bool DeleteOrder(int id)
+    public async Task<bool> DeleteOrderAsync(int id)
     {
-        var existingOrder = _repository.GetByIdNullable(id);
+        var existingOrder = await _repository.GetByIdNullableAsync(id);
         if (existingOrder == null)
         {
             return false;
         }
 
-        _repository.Delete(existingOrder);
+        await _repository.DeleteAsync(existingOrder);
 
         return true;
     }

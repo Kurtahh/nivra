@@ -16,15 +16,15 @@ public class SkinController : ControllerBase, ISkinController
     }
 
     [HttpGet]
-    public IActionResult GetSkins()
+    public async Task<IActionResult> GetSkins()
     {
-        return Ok(_service.GetSkins());
+        return Ok(await _service.GetSkinsAsync());
     }
 
     [HttpGet("{id:int}")]
-    public IActionResult GetSkinById(int id)
+    public async Task<IActionResult> GetSkinById(int id)
     {
-        var skin = _service.GetSkinById(id);
+        var skin = await _service.GetSkinByIdAsync(id);
         if (skin == null)
         {
             return NotFound(new { message = "Skin not found." });
@@ -34,11 +34,11 @@ public class SkinController : ControllerBase, ISkinController
     }
 
     [HttpPost]
-    public IActionResult CreateSkin([FromBody] Skin skin)
+    public async Task<IActionResult> CreateSkin([FromBody] Skin skin)
     {
         try
         {
-            var createdSkin = _service.CreateSkin(skin);
+            var createdSkin = await _service.CreateSkinAsync(skin);
             return CreatedAtAction(nameof(GetSkinById), new { id = createdSkin.Id }, createdSkin);
         }
         catch (ArgumentException e)
@@ -48,11 +48,11 @@ public class SkinController : ControllerBase, ISkinController
     }
 
     [HttpPut("{id:int}")]
-    public IActionResult UpdateSkin(int id, [FromBody] Skin skin)
+    public async Task<IActionResult> UpdateSkin(int id, [FromBody] Skin skin)
     {
         try
         {
-            var updatedSkin = _service.UpdateSkin(id, skin);
+            var updatedSkin = await _service.UpdateSkinAsync(id, skin);
             if (updatedSkin == null)
             {
                 return NotFound(new { message = "Skin not found." });
@@ -67,9 +67,9 @@ public class SkinController : ControllerBase, ISkinController
     }
 
     [HttpDelete("{id:int}")]
-    public IActionResult DeleteSkin(int id)
+    public async Task<IActionResult> DeleteSkin(int id)
     {
-        if (!_service.DeleteSkin(id))
+        if (!await _service.DeleteSkinAsync(id))
         {
             return NotFound(new { message = "Skin not found." });
         }

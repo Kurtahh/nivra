@@ -1,9 +1,9 @@
-using System.Runtime.InteropServices.JavaScript;
+using backend.Exceptions;
 using backend.Interfaces;
 using backend.Models;
-using backend.Repositories;
 
-namespace backend.Services{
+namespace backend.Services
+{
     public class StepsService : IStepsService
     {
         private readonly IStepsRepo _repository;
@@ -12,52 +12,56 @@ namespace backend.Services{
         {
             _repository = repository;
         }
-        private void ValidateMinimumSteps(int minStepCount, int stepCount)
+
+        private static void ValidateMinimumSteps(int minStepCount, int stepCount)
         {
-            if(stepCount <= minStepCount)
+            if (stepCount <= minStepCount)
             {
-                throw new ArgumentException("Your step count must exceed " + minStepCount.ToString());
+                throw new ArgumentException("Your step count must exceed " + minStepCount);
             }
         }
 
-        private void CreateAndSaveEntry(int stepCount, long userId, DateOnly date)
+        private async Task CreateAndSaveEntryAsync(int stepCount, long userId, DateOnly date)
         {
-            var entry = new StepEntry();
+            var entry = new StepEntry
+            {
+                StepCount = stepCount,
+                Date = date,
+                UserId = userId
+            };
 
-            entry.StepCount = stepCount;
-            entry.Date = date;
-            entry.UserId = userId;
-
-            _repository.Add(entry);
+            await _repository.AddAsync(entry);
         }
 
-        private void OverrideEntrySteps(StepEntry entry, int newStepCount)
+        private async Task OverrideEntryStepsAsync(StepEntry entry, int newStepCount)
         {
-            ValidateMinimumSteps(entry.StepCount, newStepCount);
+            if (newStepCount <= entry.StepCount)
+            {
+                throw new StepCountNotIncreasedException(entry.StepCount, newStepCount);
+            }
 
             entry.StepCount = newStepCount;
-            _repository.Update(entry);
+            await _repository.UpdateAsync(entry);
         }
 
-        public void LogSteps(int stepCount, long userId)
+        public async Task LogStepsAsync(int stepCount, long userId)
         {
-            ValidateMinimumSteps(0, stepCount); // minimum is 0 (not including 0) 
+            ValidateMinimumSteps(0, stepCount); // minimum is 0 (not including 0)
 
             var currentDate = DateOnly.FromDateTime(DateTime.Now);
-            StepEntry? oldStepEntry = _repository.EntryByDate(currentDate, userId);
-            
-            if(oldStepEntry == null)
-                CreateAndSaveEntry(stepCount, userId, currentDate);
+            StepEntry? oldStepEntry = await _repository.EntryByDateAsync(currentDate, userId);
+
+            if (oldStepEntry == null)
+                await CreateAndSaveEntryAsync(stepCount, userId, currentDate);
             else
-                OverrideEntrySteps(oldStepEntry, stepCount);
+                await OverrideEntryStepsAsync(oldStepEntry, stepCount);
         }
 
-        public int GetTodaySteps(long id)
+        public async Task<int> GetTodayStepsAsync(long id)
         {
-
             var dateNow = DateOnly.FromDateTime(DateTime.Now);
-            var entry = _repository.EntryByDate(dateNow, id);
+            var entry = await _repository.EntryByDateAsync(dateNow, id);
             return entry?.StepCount ?? 0;
         }
-    }   
+    }
 }

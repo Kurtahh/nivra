@@ -8,15 +8,16 @@ namespace backend.DataStructures;
 public class BackgroundTaskQueue : IBackgroundTaskQueue
 {
     private readonly ConcurrentQueue<Chat> _queue = new();
-    
-    public void Enqueue(Chat message)
+
+    public ValueTask EnqueueAsync(Chat message)
     {
         ArgumentNullException.ThrowIfNull(message);
         _queue.Enqueue(message);
+        return ValueTask.CompletedTask;
     }
 
     public bool TryDequeue([NotNullWhen(true)] out Chat? message)
     {
-        return _queue.TryDequeue(out message) ;
+        return _queue.TryDequeue(out message);
     }
 }

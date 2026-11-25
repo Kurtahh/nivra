@@ -5,9 +5,9 @@ namespace backend.Interfaces;
 
 public interface IOrderController
 {
-    IActionResult GetOrders();
-    IActionResult GetOrderById(int id);
-    IActionResult CreateOrder(Order order);
-    IActionResult UpdateOrder(int id, Order order);
-    IActionResult DeleteOrder(int id);
+    Task<IActionResult> GetOrders();
+    Task<IActionResult> GetOrderById(int id);
+    Task<IActionResult> CreateOrder(Order order);
+    Task<IActionResult> UpdateOrder(int id, Order order);
+    Task<IActionResult> DeleteOrder(int id);
 }

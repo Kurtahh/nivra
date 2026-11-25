@@ -4,8 +4,8 @@ namespace backend.Interfaces;
 
 public interface IStepsRepo
 {
-    StepEntry? EntryByDate(DateOnly date, long userId);
-    void Add(StepEntry entry);
-    void Update(StepEntry entry);
-    List<StepEntry>? EntriesAfterDate(DateOnly dateToSearchUntil, long userid);
+    Task<StepEntry?> EntryByDateAsync(DateOnly date, long userId);
+    Task AddAsync(StepEntry entry);
+    Task UpdateAsync(StepEntry entry);
+    Task<List<StepEntry>> EntriesAfterDateAsync(DateOnly dateToSearchUntil, long userid);
 }

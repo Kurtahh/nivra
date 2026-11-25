@@ -12,11 +12,11 @@ namespace nivra.api.Tests.Chat;
 public class BackgroundProcessingTests
 {
     [Fact]
-    public void Queue_ReturnsMessagesInTheOrderTheyWereEnqueued()
+    public async Task Queue_ReturnsMessagesInTheOrderTheyWereEnqueued()
     {
         var queue = new BackgroundTaskQueue();
-        queue.Enqueue(new ChatMessage { Message = "first" });
-        queue.Enqueue(new ChatMessage { Message = "second" });
+        await queue.EnqueueAsync(new ChatMessage { Message = "first" });
+        await queue.EnqueueAsync(new ChatMessage { Message = "second" });
 
         Assert.True(queue.TryDequeue(out var first));
         Assert.True(queue.TryDequeue(out var second));
@@ -30,7 +30,7 @@ public class BackgroundProcessingTests
     {
         var queue = new BackgroundTaskQueue();
 
-        Assert.Throws<ArgumentNullException>(() => queue.Enqueue(null!));
+        Assert.Throws<ArgumentNullException>(() => queue.EnqueueAsync(null!));
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class BackgroundProcessingTests
 
         var chatService = new Mock<IChatService>();
         chatService
-            .Setup(service => service.SendMessageToChat(It.IsAny<ChatMessage>(), It.IsAny<CancellationToken>()))
+            .Setup(service => service.SendMessageToChatAsync(It.IsAny<ChatMessage>(), It.IsAny<CancellationToken>()))
             .Callback<ChatMessage, CancellationToken>((chat, _) => processed.TrySetResult(chat))
             .ReturnsAsync(SendStatus.Success);
 
@@ -63,14 +63,14 @@ public class BackgroundProcessingTests
         await hostedService.StartAsync(CancellationToken.None);
         try
         {
-            queue.Enqueue(message);
+            await queue.EnqueueAsync(message);
 
             var completed = await Task.WhenAny(processed.Task, Task.Delay(TimeSpan.FromSeconds(5)));
 
             Assert.Same(processed.Task, completed);
             Assert.Same(message, await processed.Task);
             chatService.Verify(
-                service => service.SendMessageToChat(message, It.IsAny<CancellationToken>()),
+                service => service.SendMessageToChatAsync(message, It.IsAny<CancellationToken>()),
                 Times.Once);
         }
         finally
