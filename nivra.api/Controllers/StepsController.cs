@@ -2,6 +2,7 @@ using backend.Exceptions;
 using backend.Interfaces;
 using backend.Models.Requests;
 using Microsoft.AspNetCore.Mvc;
+using backend.Exceptions;
 
 namespace backend.Controllers
 {
@@ -35,8 +36,9 @@ namespace backend.Controllers
                 });
             }
             catch (ArgumentException e)
+            catch(InvalidStepCountException e)
             {
-                return BadRequest(e.Message);
+                return BadRequest(e.Message );
             }
         }
     }

@@ -1,6 +1,8 @@
 using backend.Exceptions;
 using backend.Interfaces;
 using backend.Models;
+using backend.Repositories;
+using backend.Exceptions;
 
 namespace backend.Services
 {
@@ -17,7 +19,7 @@ namespace backend.Services
         {
             if (stepCount <= minStepCount)
             {
-                throw new ArgumentException("Your step count must exceed " + minStepCount);
+                throw new InvalidStepCountException(minStepCount);
             }
         }
 
