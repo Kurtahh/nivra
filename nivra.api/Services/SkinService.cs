@@ -7,37 +7,38 @@ public class SkinService : ISkinService
 {
     private readonly IShopRepository<Skin> _repository;
     private readonly IShopRepository<Order> _orderRepository;
+
     public SkinService(IShopRepository<Skin> repository, IShopRepository<Order> orderRepository)
     {
         _repository = repository;
         _orderRepository = orderRepository;
     }
 
-    public IEnumerable<Skin> GetSkins()
+    public async Task<IEnumerable<Skin>> GetSkinsAsync()
     {
-        return _repository.GetAllItems();
+        return await _repository.GetAllItemsAsync();
     }
 
-    public Skin? GetSkinById(int id)
+    public async Task<Skin?> GetSkinByIdAsync(int id)
     {
-        return _repository.GetByIdNullable(id);
+        return await _repository.GetByIdNullableAsync(id);
     }
 
-    public Skin CreateSkin(Skin skin)
+    public async Task<Skin> CreateSkinAsync(Skin skin)
     {
         ValidateSkin(skin);
 
         skin.Id = 0;
-        _repository.Add(skin);
+        await _repository.AddAsync(skin);
 
         return skin;
     }
 
-    public Skin? UpdateSkin(int id, Skin skin)
+    public async Task<Skin?> UpdateSkinAsync(int id, Skin skin)
     {
         ValidateSkin(skin);
 
-        var existingSkin = _repository.GetByIdNullable(id);
+        var existingSkin = await _repository.GetByIdNullableAsync(id);
         if (existingSkin == null)
         {
             return null;
@@ -46,20 +47,20 @@ public class SkinService : ISkinService
         existingSkin.Name = skin.Name;
         existingSkin.Price = skin.Price;
 
-        _repository.Update(existingSkin);
+        await _repository.UpdateAsync(existingSkin);
 
         return existingSkin;
     }
 
-    public bool DeleteSkin(int id)
+    public async Task<bool> DeleteSkinAsync(int id)
     {
-        var existingSkin = _repository.GetByIdNullable(id);
+        var existingSkin = await _repository.GetByIdNullableAsync(id);
         if (existingSkin == null)
         {
             return false;
         }
 
-        _repository.Delete(existingSkin);
+        await _repository.DeleteAsync(existingSkin);
 
         return true;
     }
@@ -77,18 +78,22 @@ public class SkinService : ISkinService
         }
     }
 
-    public string GetEquippedSkinName(long id)
+    public async Task<string> GetEquippedSkinNameAsync(long id)
     {
-        Order? latestEquip = _orderRepository.GetByPrefix($"equip:{id}:");
+        Order? latestEquip = await _orderRepository.GetByPrefixAsync($"equip:{id}:");
         int skinId;
-        if (latestEquip is not null){
+        if (latestEquip is not null)
+        {
             int indexOfLastColon = latestEquip.Name.LastIndexOf(':');
-            string textSkinId = latestEquip.Name.Substring(indexOfLastColon+1);
+            string textSkinId = latestEquip.Name.Substring(indexOfLastColon + 1);
             skinId = int.Parse(textSkinId);
         }
         else
-            skinId = 3; //default skin
+        {
+            skinId = 3; // default skin
+        }
 
-        return _repository.GetById(skinId).Name;
+        var skin = await _repository.GetByIdAsync(skinId);
+        return skin.Name;
     }
 }

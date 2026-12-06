@@ -2,11 +2,11 @@ namespace backend.Interfaces;
 
 public interface IShopRepository<T> where T : class, IShopEntity
 {
-    public IEnumerable<T> GetAllItems();
-    public void Delete(T obj);
-    public T? GetByIdNullable(int id);
-    public T GetById(int id);
-    public void Update(T obj);
-    public void Add(T value);
-    public T? GetByPrefix(string prefix);
+    public Task<IEnumerable<T>> GetAllItemsAsync();
+    public Task DeleteAsync(T obj);
+    public Task<T?> GetByIdNullableAsync(int id);
+    public Task<T> GetByIdAsync(int id);
+    public Task UpdateAsync(T obj);
+    public Task AddAsync(T value);
+    public Task<T?> GetByPrefixAsync(string prefix);
 }

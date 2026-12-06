@@ -4,9 +4,9 @@ namespace backend.Interfaces;
 
 public interface IAccountService
 {
-    IEnumerable<Account> GetAccounts();
-    Account? GetAccountById(int id);
-    Account CreateAccount(Account account);
-    Account? UpdateAccount(int id, Account account);
-    bool DeleteAccount(int id);
+    Task<IEnumerable<Account>> GetAccountsAsync();
+    Task<Account?> GetAccountByIdAsync(int id);
+    Task<Account> CreateAccountAsync(Account account);
+    Task<Account?> UpdateAccountAsync(int id, Account account);
+    Task<bool> DeleteAccountAsync(int id);
 }

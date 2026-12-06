@@ -8,49 +8,52 @@ public class ShopRepository<T> : IShopRepository<T> where T : class, IShopEntity
 {
     private readonly AppDbContext _context;
     private readonly DbSet<T> _table;
-        
+
     public ShopRepository(AppDbContext context)
     {
         _context = context;
         _table = _context.Set<T>();
     }
-    
-    public IEnumerable<T> GetAllItems()
+
+    public async Task<IEnumerable<T>> GetAllItemsAsync()
     {
-        return [.. _table];
+        return await _table.ToListAsync();
     }
 
-    public void Delete(T entity)
+    public async Task DeleteAsync(T entity)
     {
         _table.Remove(entity);
-        _context.SaveChanges();
+        await _context.SaveChangesAsync();
     }
 
-    public T? GetByIdNullable(int id)
+    public async Task<T?> GetByIdNullableAsync(int id)
     {
-        return _table.Find(id);
+        return await _table.FindAsync(id);
     }
 
-    public T GetById(int id)
+    public async Task<T> GetByIdAsync(int id)
     {
-        return _table.First(e => e.Id == id);
+        return await _table.FirstAsync(e => e.Id == id);
     }
 
-    public void Update(T obj)
+    public async Task UpdateAsync(T obj)
     {
         _table.Attach(obj);
         _context.Entry(obj).State = EntityState.Modified;
-        _context.SaveChanges();
+        await _context.SaveChangesAsync();
     }
 
-    public void Add(T value)
+    public async Task AddAsync(T value)
     {
         _table.Add(value);
-        _context.SaveChanges();
+        await _context.SaveChangesAsync();
     }
 
-    public T? GetByPrefix(string prefix)
+    public async Task<T?> GetByPrefixAsync(string prefix)
     {
-        return _table.Where(e => e.Name.StartsWith(prefix)).OrderByDescending(e => e.Id).FirstOrDefault();      
+        return await _table
+            .Where(e => e.Name.StartsWith(prefix))
+            .OrderByDescending(e => e.Id)
+            .FirstOrDefaultAsync();
     }
 }

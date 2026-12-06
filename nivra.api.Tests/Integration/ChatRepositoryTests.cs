@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace nivra.api.Tests.Chat;
 using backend.Enums;
 using backend.Models;
 using backend.Repositories;
 
-public class ChatTestsRepo
+namespace nivra.api.Tests.Integration;
+
+public class ChatRepositoryTests
 {
     
     [Fact]
@@ -18,14 +19,14 @@ public class ChatTestsRepo
         var context = new AppDbContext(options);
         var repository = new ChatRepo(context);
         
-        var chatMessage = new Chat
+        var chatMessage = new backend.Models.Chat
         {
             Id = 5,
             DateT = default,
             Message = "Hello my health-nuts",
             UserId = 0
         };
-        var value = await repository.Add(chatMessage, CancellationToken.None);
+        var value = await repository.AddAsync(chatMessage, CancellationToken.None);
         
         Assert.Equal(SendStatus.Success, value);
         
@@ -43,7 +44,7 @@ public class ChatTestsRepo
         var context = new AppDbContext(options);
         var repository = new ChatRepo(context);
         
-        var chatMessage = new Chat
+        var chatMessage = new backend.Models.Chat
         {
             Id = 4,
             DateT = default,
@@ -51,7 +52,7 @@ public class ChatTestsRepo
             UserId = 0
         };
         
-        var value = await repository.Add(chatMessage, CancellationToken.None);
+        var value = await repository.AddAsync(chatMessage, CancellationToken.None);
         Assert.Equal(SendStatus.Success, value);
 
         var savedChat = await context.Chat.FindAsync(4);
@@ -70,7 +71,7 @@ public class ChatTestsRepo
         var context = new AppDbContext(options);
         var repository = new ChatRepo(context);
         
-        var chatMessage = new Chat
+        var chatMessage = new backend.Models.Chat
         {
             Id = 4,
             DateT = default,
@@ -78,7 +79,7 @@ public class ChatTestsRepo
             UserId = 0
         };
         
-        var value = await repository.Add(chatMessage, CancellationToken.None);
+        var value = await repository.AddAsync(chatMessage, CancellationToken.None);
 
         Assert.Equal(SendStatus.MessageIsEmpty, value);
     }
@@ -93,7 +94,7 @@ public class ChatTestsRepo
         var context = new AppDbContext(options);
         var repository = new ChatRepo(context);
 
-        var chatMessage = new Chat
+        var chatMessage = new backend.Models.Chat
         {
             Id = 4,
             DateT = default,
@@ -101,7 +102,7 @@ public class ChatTestsRepo
             UserId = 0
         };
 
-        var value = await repository.Add(chatMessage, CancellationToken.None);
+        var value = await repository.AddAsync(chatMessage, CancellationToken.None);
 
         Assert.Equal(SendStatus.MessageIsEmpty, value);
         Assert.Equal(0, context.Chat.Count());
@@ -117,7 +118,7 @@ public class ChatTestsRepo
         var context = new AppDbContext(options);
         var repository = new ChatRepo(context);
 
-        var chatMessage = new Chat
+        var chatMessage = new backend.Models.Chat
         {
             Id = 4,
             DateT = default,
@@ -125,7 +126,7 @@ public class ChatTestsRepo
             UserId = 0
         };
 
-        var value = await repository.Add(chatMessage, CancellationToken.None);
+        var value = await repository.AddAsync(chatMessage, CancellationToken.None);
 
         Assert.Equal(SendStatus.MessageIsEmpty, value);
         Assert.Equal(0, context.Chat.Count());
@@ -141,7 +142,7 @@ public class ChatTestsRepo
 
         var context = new AppDbContext(options);
         var repository = new ChatRepo(context);
-        var chatMessage = new Chat
+        var chatMessage = new backend.Models.Chat
         {
             Id = 4,
             DateT = default,
@@ -153,7 +154,7 @@ public class ChatTestsRepo
             UserId = 0
         };
         
-        var value = await repository.Add(chatMessage, CancellationToken.None);
+        var value = await repository.AddAsync(chatMessage, CancellationToken.None);
 
         Assert.Equal(SendStatus.MessageAbove200, value);
     }
@@ -168,14 +169,14 @@ public class ChatTestsRepo
 
         var context = new AppDbContext(options);
         var repository = new ChatRepo(context);
-        var chatMessage = new Chat
+        var chatMessage = new backend.Models.Chat
         {
             Id = 4,
             DateT = default,
             Message = "abc",
             UserId = 0
         };
-        var chatMessage2= new Chat
+        var chatMessage2= new backend.Models.Chat
         {
             Id = 4,
             DateT = default,
@@ -183,9 +184,9 @@ public class ChatTestsRepo
             UserId = 0
         };
         
-        var value = await repository.Add(chatMessage, CancellationToken.None);
+        var value = await repository.AddAsync(chatMessage, CancellationToken.None);
         Assert.Equal(SendStatus.Success, value);
-        value = await repository.Add(chatMessage2, CancellationToken.None);
+        value = await repository.AddAsync(chatMessage2, CancellationToken.None);
         Assert.Equal(SendStatus.MessageAlreadyExists, value);
         
     }
@@ -222,9 +223,9 @@ public class ChatTestsRepo
         var oldest = NewMessage("oldest", new DateTime(2026, 10, 1, 9, 0, 0));
         var middle = NewMessage("middle", new DateTime(2026, 10, 2, 9, 0, 0));
 
-        await repository.Add(newest, CancellationToken.None);
-        await repository.Add(oldest, CancellationToken.None);
-        await repository.Add(middle, CancellationToken.None);
+        await repository.AddAsync(newest, CancellationToken.None);
+        await repository.AddAsync(oldest, CancellationToken.None);
+        await repository.AddAsync(middle, CancellationToken.None);
 
         var messages = await repository.GetMessagesAsync(10);
 
@@ -249,7 +250,7 @@ public class ChatTestsRepo
         var (repository, _) = CreateRepo();
         for (var day = 1; day <= 5; day++)
         {
-            await repository.Add(NewMessage($"day {day}", new DateTime(2026, 10, day, 9, 0, 0)), CancellationToken.None);
+            await repository.AddAsync(NewMessage($"day {day}", new DateTime(2026, 10, day, 9, 0, 0)), CancellationToken.None);
         }
 
         var messages = await repository.GetMessagesAsync(2);
@@ -269,8 +270,8 @@ public class ChatTestsRepo
         var earlierInserted = NewMessage("first by id", sameTime);
         earlierInserted.Id = 11;
 
-        await repository.Add(laterInserted, CancellationToken.None);
-        await repository.Add(earlierInserted, CancellationToken.None);
+        await repository.AddAsync(laterInserted, CancellationToken.None);
+        await repository.AddAsync(earlierInserted, CancellationToken.None);
 
         var messages = await repository.GetMessagesAsync(10);
 
@@ -288,7 +289,7 @@ public class ChatTestsRepo
         {
             var message = NewMessage($"id {id}", sameTime);
             message.Id = id;
-            await repository.Add(message, CancellationToken.None);
+            await repository.AddAsync(message, CancellationToken.None);
         }
 
         var messages = await repository.GetMessagesAsync(2);
@@ -302,7 +303,7 @@ public class ChatTestsRepo
     public async Task GetMessagesDoesNotChangeTheStoredMessages()
     {
         var (repository, context) = CreateRepo();
-        await repository.Add(NewMessage("only", new DateTime(2026, 10, 1, 9, 0, 0)), CancellationToken.None);
+        await repository.AddAsync(NewMessage("only", new DateTime(2026, 10, 1, 9, 0, 0)), CancellationToken.None);
 
         await repository.GetMessagesAsync(10);
 
@@ -313,7 +314,7 @@ public class ChatTestsRepo
     public async Task GetMessagesReturnsEmptyListIfCount0OrLess()
     {
         var (repository, context) = CreateRepo();
-        await repository.Add(NewMessage("only", new DateTime(2026, 10, 1, 9, 0, 0)), CancellationToken.None);
+        await repository.AddAsync(NewMessage("only", new DateTime(2026, 10, 1, 9, 0, 0)), CancellationToken.None);
 
         var values = await repository.GetMessagesAsync(-3);
         Assert.Equal([], values);
@@ -326,7 +327,7 @@ public class ChatTestsRepo
     {
         var (repository, _) = CreateRepo();
 
-        await repository.Add(NewMessage("username", new DateTime(2026, 10, 1, 9, 0, 0)), CancellationToken.None);
+        await repository.AddAsync(NewMessage("username", new DateTime(2026, 10, 1, 9, 0, 0)), CancellationToken.None);
 
         var user = await repository.GetMessagesAsync(1);
 

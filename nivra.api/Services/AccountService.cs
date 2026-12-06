@@ -12,31 +12,31 @@ public class AccountService : IAccountService
         _repository = repository;
     }
 
-    public IEnumerable<Account> GetAccounts()
+    public async Task<IEnumerable<Account>> GetAccountsAsync()
     {
-        return _repository.GetAllItems();
+        return await _repository.GetAllItemsAsync();
     }
 
-    public Account? GetAccountById(int id)
+    public async Task<Account?> GetAccountByIdAsync(int id)
     {
-        return _repository.GetByIdNullable(id);
+        return await _repository.GetByIdNullableAsync(id);
     }
 
-    public Account CreateAccount(Account account)
+    public async Task<Account> CreateAccountAsync(Account account)
     {
         ValidateAccount(account);
 
         account.Id = 0;
-        _repository.Add(account);
+        await _repository.AddAsync(account);
 
         return account;
     }
 
-    public Account? UpdateAccount(int id, Account account)
+    public async Task<Account?> UpdateAccountAsync(int id, Account account)
     {
         ValidateAccount(account);
 
-        var existingAccount = _repository.GetByIdNullable(id);
+        var existingAccount = await _repository.GetByIdNullableAsync(id);
         if (existingAccount == null)
         {
             return null;
@@ -45,20 +45,20 @@ public class AccountService : IAccountService
         existingAccount.Name = account.Name;
         existingAccount.Balance = account.Balance;
 
-        _repository.Update(existingAccount);
+        await _repository.UpdateAsync(existingAccount);
 
         return existingAccount;
     }
 
-    public bool DeleteAccount(int id)
+    public async Task<bool> DeleteAccountAsync(int id)
     {
-        var existingAccount = _repository.GetByIdNullable(id);
+        var existingAccount = await _repository.GetByIdNullableAsync(id);
         if (existingAccount == null)
         {
             return false;
         }
 
-        _repository.Delete(existingAccount);
+        await _repository.DeleteAsync(existingAccount);
 
         return true;
     }

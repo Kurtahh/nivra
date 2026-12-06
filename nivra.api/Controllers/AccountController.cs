@@ -7,7 +7,6 @@ namespace backend.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 public class AccountController : ControllerBase, IAccountController
-
 {
     private readonly IAccountService _service;
 
@@ -17,15 +16,15 @@ public class AccountController : ControllerBase, IAccountController
     }
 
     [HttpGet]
-    public IActionResult GetAccounts()
+    public async Task<IActionResult> GetAccounts()
     {
-        return Ok(_service.GetAccounts());
+        return Ok(await _service.GetAccountsAsync());
     }
 
     [HttpGet("{id:int}")]
-    public IActionResult GetAccountById(int id)
+    public async Task<IActionResult> GetAccountById(int id)
     {
-        var account = _service.GetAccountById(id);
+        var account = await _service.GetAccountByIdAsync(id);
         if (account == null)
         {
             return NotFound(new { message = "Account not found." });
@@ -35,11 +34,11 @@ public class AccountController : ControllerBase, IAccountController
     }
 
     [HttpPost]
-    public IActionResult CreateAccount([FromBody] Account account)
+    public async Task<IActionResult> CreateAccount([FromBody] Account account)
     {
         try
         {
-            var createdAccount = _service.CreateAccount(account);
+            var createdAccount = await _service.CreateAccountAsync(account);
             return CreatedAtAction(nameof(GetAccountById), new { id = createdAccount.Id }, createdAccount);
         }
         catch (ArgumentException e)
@@ -49,11 +48,11 @@ public class AccountController : ControllerBase, IAccountController
     }
 
     [HttpPut("{id:int}")]
-    public IActionResult UpdateAccount(int id, [FromBody] Account account)
+    public async Task<IActionResult> UpdateAccount(int id, [FromBody] Account account)
     {
         try
         {
-            var updatedAccount = _service.UpdateAccount(id, account);
+            var updatedAccount = await _service.UpdateAccountAsync(id, account);
             if (updatedAccount == null)
             {
                 return NotFound(new { message = "Account not found." });
@@ -68,9 +67,9 @@ public class AccountController : ControllerBase, IAccountController
     }
 
     [HttpDelete("{id:int}")]
-    public IActionResult DeleteAccount(int id)
+    public async Task<IActionResult> DeleteAccount(int id)
     {
-        if (!_service.DeleteAccount(id))
+        if (!await _service.DeleteAccountAsync(id))
         {
             return NotFound(new { message = "Account not found." });
         }

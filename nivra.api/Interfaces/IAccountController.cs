@@ -5,9 +5,9 @@ namespace backend.Interfaces;
 
 public interface IAccountController
 {
-    IActionResult GetAccounts();
-    IActionResult GetAccountById(int id);
-    IActionResult CreateAccount(Account account);
-    IActionResult UpdateAccount(int id, Account account);
-    IActionResult DeleteAccount(int id);
+    Task<IActionResult> GetAccounts();
+    Task<IActionResult> GetAccountById(int id);
+    Task<IActionResult> CreateAccount(Account account);
+    Task<IActionResult> UpdateAccount(int id, Account account);
+    Task<IActionResult> DeleteAccount(int id);
 }

@@ -6,9 +6,9 @@ namespace backend.Interfaces;
 
 public interface IUserService
 {
-    Status SignUpUser(User user);
-    User? CheckIfUsernameExists(string username);
-    bool CheckPassword(User inputUser, User databaseUser);
-    User? GetUserByName(string name);
-    ProfileInfoResponse GetUserInfo(string username);
+    Task<Status> SignUpUserAsync(User user);
+    Task<User?> CheckIfUsernameExistsAsync(string username);
+    Task<bool> CheckPasswordAsync(User inputUser, User databaseUser);
+    Task<User?> GetUserByNameAsync(string name);
+    Task<ProfileInfoResponse> GetUserInfoAsync(string username);
 }

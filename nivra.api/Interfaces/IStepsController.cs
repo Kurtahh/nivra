@@ -5,5 +5,5 @@ namespace backend.Interfaces;
 
 public interface IStepsController
 {
-    IActionResult CreateStepEntry(CreateStepEntryRequest body);
+    Task<IActionResult> CreateStepEntry(CreateStepEntryRequest body);
 }

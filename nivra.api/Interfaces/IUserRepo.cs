@@ -5,7 +5,7 @@ namespace backend.Interfaces;
 
 public interface IUserRepo
 {
-    Status Add(User user);
-    User GetUser(string username);
-    User? GetUserNullable(string username);
+    Task<Status> AddAsync(User user);
+    Task<User> GetUserAsync(string username);
+    Task<User?> GetUserNullableAsync(string username);
 }

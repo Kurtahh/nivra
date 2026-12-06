@@ -16,15 +16,15 @@ public class OrderController : ControllerBase, IOrderController
     }
 
     [HttpGet]
-    public IActionResult GetOrders()
+    public async Task<IActionResult> GetOrders()
     {
-        return Ok(_service.GetOrders());
+        return Ok(await _service.GetOrdersAsync());
     }
 
     [HttpGet("{id:int}")]
-    public IActionResult GetOrderById(int id)
+    public async Task<IActionResult> GetOrderById(int id)
     {
-        var order = _service.GetOrderById(id);
+        var order = await _service.GetOrderByIdAsync(id);
         if (order == null)
         {
             return NotFound(new { message = "Order not found." });
@@ -34,11 +34,11 @@ public class OrderController : ControllerBase, IOrderController
     }
 
     [HttpPost]
-    public IActionResult CreateOrder([FromBody] Order order)
+    public async Task<IActionResult> CreateOrder([FromBody] Order order)
     {
         try
         {
-            var createdOrder = _service.CreateOrder(order);
+            var createdOrder = await _service.CreateOrderAsync(order);
             return CreatedAtAction(nameof(GetOrderById), new { id = createdOrder.Id }, createdOrder);
         }
         catch (ArgumentException e)
@@ -48,11 +48,11 @@ public class OrderController : ControllerBase, IOrderController
     }
 
     [HttpPut("{id:int}")]
-    public IActionResult UpdateOrder(int id, [FromBody] Order order)
+    public async Task<IActionResult> UpdateOrder(int id, [FromBody] Order order)
     {
         try
         {
-            var updatedOrder = _service.UpdateOrder(id, order);
+            var updatedOrder = await _service.UpdateOrderAsync(id, order);
             if (updatedOrder == null)
             {
                 return NotFound(new { message = "Order not found." });
@@ -67,9 +67,9 @@ public class OrderController : ControllerBase, IOrderController
     }
 
     [HttpDelete("{id:int}")]
-    public IActionResult DeleteOrder(int id)
+    public async Task<IActionResult> DeleteOrder(int id)
     {
-        if (!_service.DeleteOrder(id))
+        if (!await _service.DeleteOrderAsync(id))
         {
             return NotFound(new { message = "Order not found." });
         }

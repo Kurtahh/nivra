@@ -1,7 +1,7 @@
 using backend.Enums;
 using backend.Interfaces;
 using backend.Models;
-
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Repositories
 {
@@ -14,29 +14,27 @@ namespace backend.Repositories
             _context = context;
         }
 
-
-        public Status Add(User user)
+        public async Task<Status> AddAsync(User user)
         {
-            var databaseUser = GetUserNullable(user.Username);
+            var databaseUser = await GetUserNullableAsync(user.Username);
             if (databaseUser == null && user.Username != "" && user.PasswordHash != "")
             {
-                
                 _context.Add(user);
-                _context.SaveChanges();
+                await _context.SaveChangesAsync();
                 return Status.Success;
             }
 
             return Status.Failure;
         }
 
-        public User GetUser(string username)
+        public async Task<User> GetUserAsync(string username)
         {
-            return _context.Users.Single(u => u.Username == username);
+            return await _context.Users.SingleAsync(u => u.Username == username);
         }
 
-        public User? GetUserNullable(string username)
+        public async Task<User?> GetUserNullableAsync(string username)
         {
-            return _context.Users.FirstOrDefault(u => u.Username == username);
+            return await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
         }
-    } 
+    }
 }

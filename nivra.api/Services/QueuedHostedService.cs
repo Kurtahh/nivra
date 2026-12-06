@@ -39,7 +39,7 @@ public sealed class QueuedHostedService(
                         message.Id,
                         message.Message);
 
-                    await chatService.SendMessageToChat(message, stoppingToken);
+                    await chatService.SendMessageToChatAsync(message, stoppingToken);
                     logger.LogInformation("Message {MessageId} persisted", message.Id);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

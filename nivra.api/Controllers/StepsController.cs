@@ -1,6 +1,7 @@
+using backend.Exceptions;
 using backend.Interfaces;
-using Microsoft.AspNetCore.Mvc;
 using backend.Models.Requests;
+using Microsoft.AspNetCore.Mvc;
 using backend.Exceptions;
 
 namespace backend.Controllers
@@ -17,13 +18,24 @@ namespace backend.Controllers
         }
 
         [HttpPost]
-        public IActionResult CreateStepEntry([FromBody] CreateStepEntryRequest body)
+        public async Task<IActionResult> CreateStepEntry([FromBody] CreateStepEntryRequest body)
         {
             try
             {
-                _service.LogSteps(body.StepCount, body.UserId);
+                await _service.LogStepsAsync(body.StepCount, body.UserId);
                 return Ok();
             }
+            catch (StepCountNotIncreasedException e)
+            {
+                return Conflict(new
+                {
+                    code = "step_count_not_increased",
+                    message = e.Message,
+                    currentSteps = e.CurrentSteps,
+                    submittedSteps = e.SubmittedSteps
+                });
+            }
+            catch (ArgumentException e)
             catch(InvalidStepCountException e)
             {
                 return BadRequest(e.Message );

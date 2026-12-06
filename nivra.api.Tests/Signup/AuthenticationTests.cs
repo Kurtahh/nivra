@@ -1,174 +1,247 @@
 using backend.Controllers;
+using backend.Enums;
+using backend.Interfaces;
 using backend.Models;
-using backend.Repositories;
+using backend.Models.Responses;
 using backend.Services;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Moq;
 
 namespace nivra.api.Tests.Signup;
 
 public class AuthenticationTests
 {
-    private static (UserService Service, UserRepo Repository, AppDbContext Context) CreateService()
-    {
-        var context = TestDb.Create();
-        var repository = new UserRepo(context);
-        var stepsRepository = new StepsRepo(context);
-        var skinService = new SkinService(
-            new ShopRepository<Skin>(context),
-            new ShopRepository<Order>(context));
-        return (new UserService(repository, stepsRepository, skinService), repository, context);
-    }
-
     private static User NewUser(string username = "vincent", string password = "secret")
     {
         return new User { Username = username, PasswordHash = password };
     }
 
-    [Fact]
-    public void SignUp_HashesThePassword()
+    private static (UserService Service, Mock<IUserRepo> Repository, Mock<IStepsRepo> Steps, Mock<ISkinService> Skins)
+        CreateService()
     {
-        var (service, repository, _) = CreateService();
+        var repository = new Mock<IUserRepo>();
+        var steps = new Mock<IStepsRepo>();
+        var skins = new Mock<ISkinService>();
+        return (new UserService(repository.Object, steps.Object, skins.Object), repository, steps, skins);
+    }
 
-        var status = service.SignUpUser(NewUser());
-
-        Assert.Equal(backend.Enums.Status.Success, status);
-        Assert.NotEqual("secret", repository.GetUserNullable("vincent")!.PasswordHash);
+    private static UserController CreateController(
+        Mock<IUserService>? service = null,
+        Mock<IStepsService>? stepsService = null)
+    {
+        return new UserController(
+            (service ?? new Mock<IUserService>()).Object,
+            (stepsService ?? new Mock<IStepsService>()).Object);
     }
 
     [Fact]
-    public void CheckPassword_ReturnsTrueForTheCorrectPassword()
+    public async Task SignUp_HashesThePasswordBeforeCallingTheRepository()
     {
-        var (service, repository, _) = CreateService();
-        service.SignUpUser(NewUser(password: "correct"));
-        var databaseUser = repository.GetUserNullable("vincent")!;
-        var inputUser = NewUser(password: "correct");
+        var (service, repository, _, _) = CreateService();
+        User? savedUser = null;
+        repository
+            .Setup(item => item.AddAsync(It.IsAny<User>()))
+            .Callback<User>(user => savedUser = user)
+            .ReturnsAsync(Status.Success);
 
-        Assert.True(service.CheckPassword(inputUser, databaseUser));
+        var status = await service.SignUpUserAsync(NewUser());
+
+        Assert.Equal(Status.Success, status);
+        Assert.NotNull(savedUser);
+        Assert.NotEqual("secret", savedUser.PasswordHash);
+        repository.Verify(item => item.AddAsync(It.IsAny<User>()), Times.Once);
     }
 
     [Fact]
-    public void CheckPassword_ReturnsFalseForAWrongPassword()
+    public async Task CheckPassword_ReturnsTrueForTheCorrectPassword()
     {
-        var (service, repository, _) = CreateService();
-        service.SignUpUser(NewUser(password: "correct"));
-        var databaseUser = repository.GetUserNullable("vincent")!;
-        var inputUser = NewUser(password: "wrong");
+        var (service, _, _, _) = CreateService();
+        var databaseUser = NewUser("vincent", "correct");
+        databaseUser.PasswordHash = new PasswordHasher<User>()
+            .HashPassword(databaseUser, "correct");
 
-        Assert.False(service.CheckPassword(inputUser, databaseUser));
+        Assert.True(await service.CheckPasswordAsync(NewUser(password: "correct"), databaseUser));
     }
 
     [Fact]
-    public void CheckIfUsernameExists_ReturnsTheUserOrNull()
+    public async Task CheckPassword_ReturnsFalseForAWrongPassword()
     {
-        var (service, _, _) = CreateService();
-        service.SignUpUser(NewUser("alice"));
+        var (service, _, _, _) = CreateService();
+        var databaseUser = NewUser("vincent", "correct");
+        databaseUser.PasswordHash = new PasswordHasher<User>()
+            .HashPassword(databaseUser, "correct");
 
-        Assert.NotNull(service.CheckIfUsernameExists("alice"));
-        Assert.Null(service.CheckIfUsernameExists("nobody"));
+        Assert.False(await service.CheckPasswordAsync(NewUser(password: "wrong"), databaseUser));
     }
 
     [Fact]
-    public void GetUserByName_ReturnsTheUserOrNull()
+    public async Task CheckIfUsernameExists_ReturnsTheRepositoryUserOrNull()
     {
-        var (service, _, _) = CreateService();
-        service.SignUpUser(NewUser("alice"));
+        var (service, repository, _, _) = CreateService();
+        repository
+            .Setup(item => item.GetUserNullableAsync("alice"))
+            .ReturnsAsync(NewUser("alice"));
+        repository
+            .Setup(item => item.GetUserNullableAsync("nobody"))
+            .ReturnsAsync((User?)null);
 
-        Assert.Equal("alice", service.GetUserByName("alice")!.Username);
-        Assert.Null(service.GetUserByName("nobody"));
+        Assert.NotNull(await service.CheckIfUsernameExistsAsync("alice"));
+        Assert.Null(await service.CheckIfUsernameExistsAsync("nobody"));
     }
 
     [Fact]
-    public void Repository_GetUserReturnsNullForAnUnknownUser()
+    public async Task GetUserByName_ReturnsTheRepositoryUserOrNull()
     {
-        var (_, repository, _) = CreateService();
+        var (service, repository, _, _) = CreateService();
+        repository
+            .Setup(item => item.GetUserNullableAsync("alice"))
+            .ReturnsAsync(NewUser("alice"));
+        repository
+            .Setup(item => item.GetUserNullableAsync("nobody"))
+            .ReturnsAsync((User?)null);
 
-        Assert.Null(repository.GetUserNullable("nobody"));
-    }
-
-    private static UserController CreateController(UserService service, StepsService stepsService)
-    {
-        return new UserController(service, stepsService);
+        Assert.Equal("alice", (await service.GetUserByNameAsync("alice"))!.Username);
+        Assert.Null(await service.GetUserByNameAsync("nobody"));
     }
 
     [Fact]
-    public void Authenticate_ReturnsNotFoundWhenTheUsernameDoesNotExist()
+    public async Task Authenticate_ReturnsNotFoundWhenTheUsernameDoesNotExist()
     {
-        var (service, _, _) = CreateService();
-        var stepsService = new StepsService(new StepsRepo(TestDb.Create()));
-        var controller = CreateController(service, stepsService);
+        var userService = new Mock<IUserService>();
+        userService
+            .Setup(item => item.CheckIfUsernameExistsAsync("nobody"))
+            .ReturnsAsync((User?)null);
+        var controller = CreateController(userService);
 
-        var result = controller.AuthenticateUser(NewUser("nobody", "secret"));
+        var result = await controller.AuthenticateUser(NewUser("nobody", "secret"));
 
         var notFound = Assert.IsType<NotFoundObjectResult>(result);
         Assert.Equal(404, notFound.StatusCode);
     }
 
     [Fact]
-    public void Authenticate_ReturnsNotFoundWhenThePasswordIsWrong()
+    public async Task Authenticate_ReturnsNotFoundWhenThePasswordIsWrong()
     {
-        var (service, _, _) = CreateService();
-        service.SignUpUser(NewUser("alice", "correct"));
-        var stepsService = new StepsService(new StepsRepo(TestDb.Create()));
-        var controller = CreateController(service, stepsService);
+        var databaseUser = NewUser("alice", "hashed");
+        var userService = new Mock<IUserService>();
+        userService
+            .Setup(item => item.CheckIfUsernameExistsAsync("alice"))
+            .ReturnsAsync(databaseUser);
+        userService
+            .Setup(item => item.CheckPasswordAsync(It.IsAny<User>(), databaseUser))
+            .ReturnsAsync(false);
+        var controller = CreateController(userService);
 
-        var result = controller.AuthenticateUser(NewUser("alice", "wrong"));
+        var result = await controller.AuthenticateUser(NewUser("alice", "wrong"));
 
         var notFound = Assert.IsType<NotFoundObjectResult>(result);
         Assert.Equal(404, notFound.StatusCode);
     }
 
     [Fact]
-    public void Authenticate_ReturnsOkWithTheUserIdWhenCredentialsAreCorrect()
+    public async Task Authenticate_ReturnsOkWithTheUserIdWhenCredentialsAreCorrect()
     {
-        var (service, repository, _) = CreateService();
-        service.SignUpUser(NewUser("alice", "correct"));
-        var databaseUser = repository.GetUserNullable("alice")!;
-        var stepsService = new StepsService(new StepsRepo(TestDb.Create()));
-        var controller = CreateController(service, stepsService);
+        var databaseUser = NewUser("alice", "hashed");
+        databaseUser.Id = 12;
+        var userService = new Mock<IUserService>();
+        userService
+            .Setup(item => item.CheckIfUsernameExistsAsync("alice"))
+            .ReturnsAsync(databaseUser);
+        userService
+            .Setup(item => item.CheckPasswordAsync(It.IsAny<User>(), databaseUser))
+            .ReturnsAsync(true);
+        var controller = CreateController(userService);
 
-        var result = controller.AuthenticateUser(NewUser("alice", "correct"));
+        var result = await controller.AuthenticateUser(NewUser("alice", "correct"));
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var payload = Assert.IsType<string[]>(ok.Value);
-        Assert.Equal(new[] { "Login successful!", "true", databaseUser.Id.ToString() }, payload);
+        Assert.Equal(new[] { "Login successful!", "true", "12" }, payload);
     }
 
     [Fact]
-    public void CreateUserOnSignUp_ReturnsOkForANewUser()
+    public async Task CreateUserOnSignUp_ReturnsOkForANewUser()
     {
-        var (service, _, _) = CreateService();
-        var stepsService = new StepsService(new StepsRepo(TestDb.Create()));
-        var controller = CreateController(service, stepsService);
+        var userService = new Mock<IUserService>();
+        userService
+            .Setup(item => item.SignUpUserAsync(It.IsAny<User>()))
+            .ReturnsAsync(Status.Success);
+        var controller = CreateController(userService);
 
-        var result = controller.CreateUserOnSignUp(NewUser("alice", "correct"));
+        var result = await controller.CreateUserOnSignUp(NewUser("alice", "correct"));
 
         Assert.IsType<OkObjectResult>(result);
+        userService.Verify(item => item.SignUpUserAsync(It.IsAny<User>()), Times.Once);
     }
 
     [Fact]
-    public void CreateUserOnSignUp_ReturnsConflictForADuplicateUser()
+    public async Task CreateUserOnSignUp_ReturnsConflictForADuplicateUser()
     {
-        var (service, _, _) = CreateService();
-        var stepsService = new StepsService(new StepsRepo(TestDb.Create()));
-        var controller = CreateController(service, stepsService);
-        var user = NewUser("alice", "correct");
+        var userService = new Mock<IUserService>();
+        userService
+            .Setup(item => item.SignUpUserAsync(It.IsAny<User>()))
+            .ReturnsAsync(Status.Failure);
+        var controller = CreateController(userService);
 
-        controller.CreateUserOnSignUp(user);
-        var result = controller.CreateUserOnSignUp(user);
+        var result = await controller.CreateUserOnSignUp(NewUser("alice", "correct"));
 
         var conflict = Assert.IsType<ConflictObjectResult>(result);
         Assert.Equal(409, conflict.StatusCode);
     }
 
     [Fact]
-    public void GetTodaySteps_ReturnsTheStepsLoggedForTheUser()
+    public async Task GetTodaySteps_ReturnsTheStepsFromTheStepsService()
     {
-        var (service, _, _) = CreateService();
-        var stepsRepository = new StepsRepo(TestDb.Create());
-        var stepsService = new StepsService(stepsRepository);
-        var controller = CreateController(service, stepsService);
-        stepsService.LogSteps(555, 12);
+        var stepsService = new Mock<IStepsService>();
+        stepsService.Setup(item => item.GetTodayStepsAsync(12)).ReturnsAsync(555);
+        var controller = CreateController(stepsService: stepsService);
 
-        Assert.Equal(555, controller.GetTodaySteps(12));
+        var result = await controller.GetTodaySteps(12);
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(555, ok.Value);
+    }
+
+    [Fact]
+    public async Task GetUserInfo_ReturnsProfileStatsAndEquippedSkin()
+    {
+        var (service, repository, steps, skins) = CreateService();
+        var user = NewUser("alice");
+        user.Id = 4;
+        user.CreatedAt = DateTime.UtcNow.AddDays(-5);
+        repository.Setup(item => item.GetUserAsync("alice")).ReturnsAsync(user);
+        steps
+            .Setup(item => item.EntryByDateAsync(It.IsAny<DateOnly>(), 4))
+            .ReturnsAsync(new StepEntry { UserId = 4, StepCount = 123, Date = DateOnly.FromDateTime(DateTime.UtcNow) });
+        steps
+            .Setup(item => item.EntriesAfterDateAsync(It.IsAny<DateOnly>(), 4))
+            .ReturnsAsync([new StepEntry { UserId = 4, StepCount = 500, Date = DateOnly.FromDateTime(DateTime.UtcNow) }]);
+        skins.Setup(item => item.GetEquippedSkinNameAsync(4)).ReturnsAsync("Explorer");
+
+        var result = await service.GetUserInfoAsync("alice");
+
+        Assert.Equal(123, result.stepsToday);
+        Assert.Equal(500, result.stepsThisMonth);
+        Assert.Equal("Explorer", result.equippedSkin);
+        Assert.True(result.accountAge >= 5);
+    }
+
+    [Fact]
+    public async Task GetUserInfoEndpoint_ReturnsOkWithTheProfile()
+    {
+        var profile = new ProfileInfoResponse
+        {
+            stepsToday = 321,
+            equippedSkin = "Explorer"
+        };
+        var userService = new Mock<IUserService>();
+        userService.Setup(item => item.GetUserInfoAsync("alice")).ReturnsAsync(profile);
+        var controller = CreateController(userService);
+
+        var result = await controller.GetUserInfo("alice");
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Same(profile, ok.Value);
     }
 }

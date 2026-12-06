@@ -5,6 +5,6 @@ namespace backend.Interfaces;
 
 public interface IChatService
 {
-    Task<SendStatus> SendMessageToChat(Chat message, CancellationToken stoppingToken);
+    Task<SendStatus> SendMessageToChatAsync(Chat message, CancellationToken stoppingToken);
     Task<List<ChatMessageDto>> GetMessagesAsync(int count = 50);
 }

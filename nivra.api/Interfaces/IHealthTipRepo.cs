@@ -4,6 +4,6 @@ namespace backend.Interfaces;
 
 public interface IHealthTipRepo
 {
-    IEnumerable<HealthTip> GetAll();
-    void Add(HealthTip tip);
+    Task<IEnumerable<HealthTip>> GetAllAsync();
+    Task AddAsync(HealthTip tip);
 }

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace nivra.api.Tests;
+namespace nivra.api.Tests.Integration;
 
 internal static class TestDb
 {

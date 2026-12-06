@@ -1,4 +1,3 @@
-using backend.Enums;
 using backend.Interfaces;
 using backend.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -11,11 +10,10 @@ public class ChatController(IBackgroundTaskQueue queue, IChatService service) : 
 {
     [HttpPost]
     [Route("SendMessage")]
-    public IActionResult SendUserMessage(Chat chat)
+    public async Task<IActionResult> SendUserMessage(Chat chat)
     {
-        queue.Enqueue(chat);
+        await queue.EnqueueAsync(chat);
         return Accepted(chat);
-
     }
 
     [HttpGet]
@@ -30,11 +28,9 @@ public class ChatController(IBackgroundTaskQueue queue, IChatService service) : 
 
         if (count != null)
         {
-             
             messages = await service.GetMessagesAsync(count.Value);
         }
 
         return Ok(messages);
-
     }
 }

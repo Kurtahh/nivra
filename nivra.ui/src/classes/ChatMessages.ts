@@ -10,7 +10,7 @@ export interface ChatMessage {
     message: string;
     userId: number;
     username: string;
-    equippedSkin: string;
+    equippedSkin?: string | null;
 }
 
 export interface PendingChatMessage {

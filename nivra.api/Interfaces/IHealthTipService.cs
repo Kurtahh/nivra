@@ -4,5 +4,5 @@ namespace backend.Interfaces;
 
 public interface IHealthTipService
 {
-    HealthTip GetRandomTip();
+    Task<HealthTip> GetRandomTipAsync();
 }
