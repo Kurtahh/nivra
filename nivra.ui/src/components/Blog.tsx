@@ -18,32 +18,52 @@ export default function Blog() {
     const [content, setContent] = useState("");
     const [category, setCategory] = useState("Recipes");
     const [error, setError] = useState("");
+    const [selectedCategory, setSelectedCategory] = useState("All");
+    const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState("");
 
     const session = Session.instance;
 
+    const filteredPosts = selectedCategory === "All"
+        ? posts
+        : posts.filter(post => post.category === selectedCategory);
+
     async function loadPosts() {
-        const response = await fetch("http://localhost:5207/api/Blog");
-        const data = await response.json();
-        setPosts(data);
+        try {
+            const response = await fetch("http://localhost:5207/api/Blog");
+
+            if (!response.ok) {
+                throw new Error("Could not load posts.");
+            }
+
+            const data = await response.json();
+            setPosts(data);
+            setLoadError("");
+        } catch {
+            setLoadError("Could not load blog posts. Please try again.");
+        } finally {
+            setIsLoading(false);
+        }
     }
 
     useEffect(() => {
-        loadPosts().catch(error =>
-            console.error("Error loading blog posts:", error)
-        );
+        loadPosts();
         
         const interval = setInterval(() => {
-            loadPosts().catch(error =>
-                console.error("Error loading blog posts:", error)
-            );
+            loadPosts();
         }, 5000);
-        
+
         return () => clearInterval(interval);
     }, []);
 
     async function handleSubmit(event: FormEvent) {
         event.preventDefault();
         setError("");
+        
+        if (title.trim() === "" || content.trim() === "") {
+            setError("Title and/or content cannot be empty.");
+            return;
+        }
 
         try {
             const response = await fetch("http://localhost:5207/api/Blog", {
@@ -114,8 +134,10 @@ export default function Blog() {
                         type="text"
                         value={title}
                         onChange={event => setTitle(event.target.value)}
+                        maxLength={100}
                         required
                     />
+                    <p className="character-count">{title.length}/100 characters</p>
                 </div>
 
                 <div>
@@ -123,8 +145,10 @@ export default function Blog() {
                     <textarea
                         value={content}
                         onChange={event => setContent(event.target.value)}
+                        maxLength={2500}
                         required
                     />
+                    <p className="character-count">{content.length}/2500 characters</p>
                 </div>
 
                 <div>
@@ -145,25 +169,55 @@ export default function Blog() {
                 <button type="submit">Publish post</button>
             </form>
 
-            {error && <p>{error}</p>}
+            {error && <p className="blog-error">{error}</p>}
 
             <div className="blog-posts">
-            <h2>Latest posts</h2>
+                <h2>Latest posts</h2>
 
-            {posts.map(post => (
-                <div className="blog-post" key={post.id}>
-                    <h3>{post.title}</h3>
-                    <p>{post.content}</p>
-                    <p className="blog-category">Category: {post.category}</p>
-                    <p className="blog-post-info">By {post.username}</p>
-                    <p className="blog-post-info">{new Date(post.createdAt).toLocaleDateString()}</p>
-                    {post.userId === Number(session.getId()) && (
-                        <button onClick={() => handleDelete(post.id)}>
-                            Delete
-                        </button>
-                    )}
-                </div>
-            ))}  </div>
+                <select
+                    className="blog-filter"
+                    value={selectedCategory}
+                    onChange={event => setSelectedCategory(event.target.value)}
+                >
+                    <option value="All">All posts</option>
+                    <option value="Recipes">Recipes</option>
+                    <option value="Fitness">Fitness</option>
+                    <option value="Nutrition">Nutrition</option>
+                    <option value="HealthyHabits">Healthy Habits</option>
+                    <option value="PersonalExperience">Personal Experience</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                {isLoading ? (
+                    <p>Loading posts...</p>
+                ) : loadError ? (
+                    <p className="blog-error">{loadError}</p>
+                ) : filteredPosts.length === 0 ? (
+                    <p className="blog-empty">
+                        {posts.length === 0
+                            ? "No posts yet. Be the first one!"
+                            : "No posts in this category yet."}
+                    </p>
+                ) : (
+                    filteredPosts.map(post => (
+                        <div className="blog-post" key={post.id}>
+                            <h3>{post.title}</h3>
+                            <p>{post.content}</p>
+                            <p className="blog-category">Category: {post.category}</p>
+                            <p className="blog-post-info">By {post.username}</p>
+                            <p className="blog-post-info">
+                                {new Date(post.createdAt).toLocaleDateString()}
+                            </p>
+
+                            {post.userId === Number(session.getId()) && (
+                                <button onClick={() => handleDelete(post.id)}>
+                                    Delete
+                                </button>
+                            )}
+                        </div>
+                    ))
+                )}
+            </div>
         </div>
     );
 }

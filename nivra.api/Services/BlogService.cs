@@ -26,6 +26,12 @@ namespace backend.Services
 
             if (string.IsNullOrWhiteSpace(request.Content))
                 throw new ArgumentException("Post cannot be empty.");
+            
+            if (request.Title.Length > 100)
+                throw new ArgumentException("Title cannot exceed 100 characters.");
+
+            if (request.Content.Length > 2500)
+                throw new ArgumentException("Content cannot exceed 2500 characters.");
 
             if (!Enum.IsDefined(request.Category))
                 throw new ArgumentException("Invalid blog category.");

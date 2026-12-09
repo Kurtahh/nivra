@@ -1,50 +1,63 @@
 ﻿.blog-page {
-    max-width: 900px;
+    max-width: 860px;
     margin: 0 auto;
-    padding: 30px 20px;
-    color: #263b32;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
 }
 
 .blog-page h1 {
-    color: #285943;
-    margin-bottom: 10px;
+    font-size: clamp(1.6rem, 4vw, 2.1rem);
+    color: var(--color-text);
 }
 
 .blog-page > p {
-    color: #68796f;
-    margin-bottom: 30px;
+    color: var(--color-muted);
 }
 
 .blog-form {
-    background-color: #ffffff;
-    padding: 25px;
-    border-radius: 12px;
-    margin-bottom: 35px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
 }
 
 .blog-form h2,
 .blog-posts h2 {
-    color: #285943;
-    margin-top: 0;
+    color: var(--color-text);
+    font-size: 1.25rem;
 }
 
 .blog-form label {
     display: block;
-    margin-bottom: 7px;
+    margin-bottom: var(--space-1);
+    font-size: 0.85rem;
     font-weight: 600;
+    color: var(--color-muted);
 }
 
 .blog-form input,
 .blog-form textarea,
 .blog-form select {
     width: 100%;
-    padding: 11px;
-    margin-bottom: 18px;
-    border: 1px solid #d5e1d9;
-    border-radius: 7px;
-    font-size: 15px;
-    box-sizing: border-box;
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--color-text);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.blog-form input:focus,
+.blog-form textarea:focus,
+.blog-form select:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
 .blog-form textarea {
@@ -53,43 +66,106 @@
 }
 
 .blog-form button {
-    background-color: #397653;
-    color: white;
-    border: none;
-    padding: 12px 22px;
-    border-radius: 7px;
-    cursor: pointer;
-    font-size: 15px;
+    align-self: flex-start;
 }
 
-.blog-form button:hover {
-    background-color: #285943;
+.blog-posts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
 }
 
 .blog-post {
-    background-color: #ffffff;
-    padding: 22px;
-    border-radius: 12px;
-    margin-bottom: 18px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    padding: var(--space-4);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
 }
 
 .blog-post h3 {
-    color: #285943;
-    margin-top: 0;
+    margin-bottom: var(--space-2);
+    color: var(--color-text);
+    font-size: 1.15rem;
+}
+
+.blog-post > p {
+    margin-bottom: var(--space-2);
+    overflow-wrap: anywhere;
 }
 
 .blog-category {
     display: inline-block;
-    background-color: #e5f1e8;
-    color: #397653;
-    padding: 5px 10px;
-    border-radius: 20px;
-    font-size: 13px;
+    padding: 4px 10px;
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent-strong);
+    border-radius: var(--radius-pill);
+    font-size: 0.8rem;
     font-weight: 600;
 }
 
 .blog-post-info {
-    color: #78877e;
-    font-size: 13px;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+.blog-post button {
+    margin-top: var(--space-2);
+    padding: 7px 14px;
+    color: var(--color-danger);
+    background-color: transparent;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    font-size: 0.85rem;
+}
+
+.blog-post button:hover:not(:disabled) {
+    color: #ffffff;
+    background-color: var(--color-danger);
+}
+
+.blog-page > p[role="alert"] {
+    color: var(--color-danger);
+    font-weight: 600;
+}
+
+@media (max-width: 600px) {
+    .blog-form {
+        padding: var(--space-4);
+    }
+
+    .blog-form button {
+        width: 100%;
+    }
+}
+
+.blog-filter {
+    width: 100%;
+    max-width: 220px;
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--color-text);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.blog-empty {
+    padding: var(--space-5);
+    text-align: center;
+    color: var(--color-muted);
+    background-color: var(--color-surface-muted);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-md);
+}
+.blog-error {
+    color: var(--color-danger);
+    padding: var(--space-3);
+}
+.character-count {
+    margin-top: -3px;
+    margin-bottom: 15px;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+    text-align: right;
 }
