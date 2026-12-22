@@ -1,8 +1,14 @@
+using System.Diagnostics.Metrics;
 using backend.Interfaces;
 using backend.Repositories;
 using backend.Services;
 using Microsoft.EntityFrameworkCore;
 using backend.DataStructures;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
+using Npgsql;
+using OpenTelemetry;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,6 +42,34 @@ builder.Services.AddScoped(typeof(IShopRepository<>), typeof(ShopRepository<>));
 builder.Services.AddScoped<ISkinService, SkinService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
+
+
+
+// OpenTelemetry setup 
+var sentMessageMeter = new Meter("OtPrGrYa.Example", "1.0.0");
+var countSentMessages = new 
+
+
+
+var telemetry = builder.Services.AddOpenTelemetry()
+    .WithMetrics(metrics => metrics
+        .AddAspNetCoreInstrumentation()
+        .AddMeter("System.Runtime"))
+    .WithTracing(tracing => tracing
+        .AddAspNetCoreInstrumentation(options =>
+            options.Filter = context => !context.Request.Path.StartsWithSegments("/health")
+        )
+    )
+    .WithLogging(_ => { },
+        logging => logging.IncludeFormattedMessage = true);
+
+if (builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] is not null)
+{
+    telemetry.UseOtlpExporter();
+}
+      
+    
+    
 
 
 builder.Services.AddSingleton<IBackgroundTaskQueue, BackgroundTaskQueue>();

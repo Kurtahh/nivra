@@ -35,11 +35,11 @@ namespace backend.Controllers
                     submittedSteps = e.SubmittedSteps
                 });
             }
-            catch (ArgumentException e)
             catch(InvalidStepCountException e)
             {
                 return BadRequest(e.Message );
             }
+
         }
     }
 }
