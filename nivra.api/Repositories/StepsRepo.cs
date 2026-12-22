@@ -1,31 +1,41 @@
+using backend.Interfaces;
 using backend.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Repositories
 {
-    public class StepsRepo
+    public class StepsRepo : IStepsRepo
     {
         private readonly AppDbContext _context;
-        
+
         public StepsRepo(AppDbContext context)
         {
             _context = context;
         }
 
-        public StepEntry? EntryByDate(DateOnly date, long userId)
+        public async Task<StepEntry?> EntryByDateAsync(DateOnly date, long userId)
         {
-            return _context.StepEntries.SingleOrDefault(e => e.UserId == userId && e.Date == date);
+            return await _context.StepEntries
+                .SingleOrDefaultAsync(e => e.UserId == userId && e.Date == date);
         }
 
-        public void Add(StepEntry entry)
+        public async Task AddAsync(StepEntry entry)
         {
             _context.Add(entry);
-            _context.SaveChanges();
+            await _context.SaveChangesAsync();
         }
-        
-        public void Update(StepEntry entry)
+
+        public async Task UpdateAsync(StepEntry entry)
         {
             _context.StepEntries.Update(entry);
-            _context.SaveChanges();
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<List<StepEntry>> EntriesAfterDateAsync(DateOnly date, long userid)
+        {
+            return await _context.StepEntries
+                .Where(e => e.UserId == userid && e.Date > date)
+                .ToListAsync();
         }
     }
 }

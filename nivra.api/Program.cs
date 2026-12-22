@@ -1,6 +1,8 @@
+using backend.Interfaces;
 using backend.Repositories;
 using backend.Services;
 using Microsoft.EntityFrameworkCore;
+using backend.DataStructures;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,23 +22,36 @@ builder.Services.AddDbContext<AppDbContext>((DbContextOptionsBuilder options) =>
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddScoped<StepsRepo>();
-builder.Services.AddScoped<StepsService>();
-builder.Services.AddScoped<UserRepo>();
-builder.Services.AddScoped<UserService>();
-builder.Services.AddScoped<HealthTipRepo>();
-builder.Services.AddScoped<HealthTipService>();
-builder.Services.AddScoped<LeaderboardRepo>();
-builder.Services.AddScoped<LeaderboardService>();
+builder.Services.AddScoped<IStepsRepo, StepsRepo>();
+builder.Services.AddScoped<IStepsService, StepsService>();
+builder.Services.AddScoped<IUserRepo, UserRepo>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IHealthTipRepo, HealthTipRepo>();
+builder.Services.AddScoped<IHealthTipService, HealthTipService>();
+builder.Services.AddScoped<ILeaderboardRepo, LeaderboardRepo>();
+builder.Services.AddScoped<ILeaderboardService, LeaderboardService>();
+builder.Services.AddScoped<IChatRepo, ChatRepo>();
+builder.Services.AddScoped<IChatService, ChatService>();
+builder.Services.AddScoped(typeof(IShopRepository<>), typeof(ShopRepository<>));
+builder.Services.AddScoped<ISkinService, SkinService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IAccountService, AccountService>();
+
 builder.Services.AddScoped<BlogRepo>();
 builder.Services.AddScoped<BlogService>();
 
+
+builder.Services.AddSingleton<IBackgroundTaskQueue, BackgroundTaskQueue>();
+
+builder.Services.AddHostedService<QueuedHostedService>();
+
 var app = builder.Build();
 
-var dbConnectCheck = app.Services.CreateScope();
-var scopedDbContext = dbConnectCheck.ServiceProvider.GetRequiredService<AppDbContext>();
-Console.WriteLine(scopedDbContext.Database.CanConnect() ? "Connected!" : "Could not connect.");
-dbConnectCheck.Dispose();
+await using (var dbConnectCheck = app.Services.CreateAsyncScope())
+{
+    var scopedDbContext = dbConnectCheck.ServiceProvider.GetRequiredService<AppDbContext>();
+    Console.WriteLine(await scopedDbContext.Database.CanConnectAsync() ? "Connected!" : "Could not connect.");
+}
 
 app.UseCors("AllowFrontend");
 
@@ -51,3 +66,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

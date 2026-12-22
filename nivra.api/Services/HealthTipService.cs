@@ -1,28 +1,28 @@
-using backend.Repositories;
+using backend.Interfaces;
 using backend.Models;
 
 namespace backend.Services
 {
-    public class HealthTipService
+    public class HealthTipService : IHealthTipService
     {
-        private readonly HealthTipRepo _repository;
+        private readonly IHealthTipRepo _repository;
 
-        public HealthTipService(HealthTipRepo repository)
+        public HealthTipService(IHealthTipRepo repository)
         {
             _repository = repository;
         }
 
-        private void ValidateIsNotEmpty(int n)
+        private static void ValidateIsNotEmpty(int n)
         {
-            if(n <= 0)
-                throw new ArgumentException("Šiuo metu sveikatos patarimų nėra");
+            if (n <= 0)
+                throw new ArgumentException("No health tips are available at the moment.");
         }
 
-        public HealthTip GetRandomTip()
+        public async Task<HealthTip> GetRandomTipAsync()
         {
-            var tips = _repository.GetAll();
+            var tips = await _repository.GetAllAsync();
             var tipsList = tips.ToList();
-            var count = tipsList.Count();
+            var count = tipsList.Count;
             ValidateIsNotEmpty(count);
 
             var random = new Random();
