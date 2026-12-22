@@ -13,7 +13,7 @@ import { Leaderboard } from "./components/Leaderboard.tsx";
 
 const postLoginRoutes: [string, string][] = [
     [homePath, "Home"],
-    [blogPath, "Blog"]
+    [blogPath, "Blog"],
     [shopPath, "Shop"],
     [leaderboardPath, "Leaderboard"],
     [chatPath, "Chat"]
