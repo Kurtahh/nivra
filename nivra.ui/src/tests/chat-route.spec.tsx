@@ -1,9 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import App from "../App";
+import { Session } from "../classes/Session";
 
 describe("chat route", () => {
     beforeEach(() => {
+        vi.spyOn(Session.instance, "getId").mockReturnValue(1);
+        vi.spyOn(Session.instance, "isLoggedIn").mockReturnValue(true);
         vi.stubGlobal(
             "fetch",
             vi.fn().mockResolvedValue({

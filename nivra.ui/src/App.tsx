@@ -7,6 +7,7 @@ import Layout from "./components/Layout.tsx";
 import Chat from "./components/Chat.tsx";
 import Shop from "./components/Shop.tsx";
 import Blog from "./components/Blog.tsx";
+import RequireLogin from "./components/RequireLogin.tsx";
 import Friends from "./components/Friends.tsx";
 
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
@@ -29,13 +30,15 @@ export default function App() {
                 <Route element={<Layout routes={[[loginPath, "Login"]]} />} >
                     <Route path={signupPath} element={<SignUpForm />} />
                 </Route>
-                <Route element={<Layout routes={postLoginRoutes} />} >
-                    <Route path={homePath} element={<Home />} />
-                    <Route path={shopPath} element={<Shop />} />
-                    <Route path={leaderboardPath} element={<Leaderboard />} />
-                    <Route path={blogPath} element={<Blog />} />
-                    <Route path={chatPath} element={<Chat />} />
-                    <Route path={friendsPath} element={<Friends />} />
+                <Route element={<RequireLogin />} >
+                    <Route element={<Layout routes={postLoginRoutes} />} >
+                        <Route path={homePath} element={<Home />} />
+                        <Route path={shopPath} element={<Shop />} />
+                        <Route path={leaderboardPath} element={<Leaderboard />} />
+                        <Route path={blogPath} element={<Blog />} />
+                        <Route path={chatPath} element={<Chat />} />
+                        <Route path={friendsPath} element={<Friends />} />
+                    </Route>
                 </Route>
             </Routes>
         </BrowserRouter>
