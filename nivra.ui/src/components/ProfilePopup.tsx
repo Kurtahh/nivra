@@ -1,5 +1,14 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Session } from "../classes/Session.ts";
 import { skinIcon } from "../classes/ShopApi.ts";
+import {
+    type FriendRelation,
+    acceptRequest,
+    errorMessage,
+    loadRelation,
+    removeFriendship,
+    sendRequest,
+} from "../classes/FriendsApi.ts";
 
 type ProfileInfo = {
     createdAt: string;
@@ -10,8 +19,14 @@ type ProfileInfo = {
 };
 
 export default function ProfilePopup({ username, onClose }: { username: string; onClose: () => void }) {
+    const viewerId = Number(Session.instance.getId());
+    const canUseFriends = viewerId > 0 && username !== String(Session.instance.getUsername());
+
     const [info, setInfo] = useState<ProfileInfo | null>(null);
     const [failed, setFailed] = useState(false);
+    const [relation, setRelation] = useState<FriendRelation | null>(null);
+    const [friendError, setFriendError] = useState("");
+    const [busy, setBusy] = useState(false);
 
     useEffect(() => {
         async function loadProfile() {
@@ -28,6 +43,21 @@ export default function ProfilePopup({ username, onClose }: { username: string; 
         loadProfile();
     }, [username]);
 
+    const refreshRelation = useCallback(async () => {
+        if (!canUseFriends) {
+            return;
+        }
+        try {
+            setRelation(await loadRelation(viewerId, username));
+        } catch (err) {
+            console.error("Error fetching friend status: ", err);
+        }
+    }, [canUseFriends, viewerId, username]);
+
+    useEffect(() => {
+        refreshRelation();
+    }, [refreshRelation]);
+
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") onClose();
@@ -36,7 +66,26 @@ export default function ProfilePopup({ username, onClose }: { username: string; 
         return () => window.removeEventListener("keydown", onKeyDown);
     }, [onClose]);
 
+    async function act(action: () => Promise<void>) {
+        if (busy) {
+            return;
+        }
+
+        setBusy(true);
+        setFriendError("");
+
+        try {
+            await action();
+            await refreshRelation();
+        } catch (err) {
+            setFriendError(errorMessage(err));
+        } finally {
+            setBusy(false);
+        }
+    }
+
     const icon = info?.equippedSkin ? skinIcon(info.equippedSkin) : "🏃";
+    const friendshipId = relation?.friendshipId ?? null;
 
     return (
         <div className="profile-backdrop" onClick={onClose}>
@@ -65,6 +114,60 @@ export default function ProfilePopup({ username, onClose }: { username: string; 
                     </dl>
                 ) : (
                     <p className="muted">Loading...</p>
+                )}
+
+                {canUseFriends && relation && (
+                    <div className="profile-friend">
+                        {relation.status === "none" && (
+                            <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => act(() => sendRequest(viewerId, username))}
+                            >
+                                Add friend
+                            </button>
+                        )}
+                        {relation.status === "sent" && friendshipId !== null && (
+                            <>
+                                <span className="muted">Request sent</span>
+                                <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => act(() => removeFriendship(viewerId, friendshipId))}
+                                >
+                                    Cancel request
+                                </button>
+                            </>
+                        )}
+                        {relation.status === "received" && friendshipId !== null && (
+                            <>
+                                <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => act(() => acceptRequest(viewerId, friendshipId))}
+                                >
+                                    Accept request
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => act(() => removeFriendship(viewerId, friendshipId))}
+                                >
+                                    Decline
+                                </button>
+                            </>
+                        )}
+                        {relation.status === "friends" && friendshipId !== null && (
+                            <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => act(() => removeFriendship(viewerId, friendshipId))}
+                            >
+                                Remove friend
+                            </button>
+                        )}
+                        {friendError && <p role="alert">{friendError}</p>}
+                    </div>
                 )}
 
                 <button onClick={onClose}>Close</button>

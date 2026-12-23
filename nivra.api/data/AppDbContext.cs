@@ -19,6 +19,8 @@ public class AppDbContext : DbContext
     public DbSet<Order> Orders { get; set; }
     public DbSet<Account> Accounts { get; set; }
 
+    public DbSet<Friendship> Friendships { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var categoryConverter = new ValueConverter<TipCategory, string>(
