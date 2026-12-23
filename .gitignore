@@ -43,6 +43,9 @@ appsettings.Development.json
 coverage-results/
 coveragereport/
 
+# --- .NET / Tests ---
+TestResults/
+
 # --- Node / Frontend ---
 node_modules/
 dist/

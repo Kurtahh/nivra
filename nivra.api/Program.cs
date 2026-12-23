@@ -52,6 +52,11 @@ await using (var dbConnectCheck = app.Services.CreateAsyncScope())
 {
     var scopedDbContext = dbConnectCheck.ServiceProvider.GetRequiredService<AppDbContext>();
     Console.WriteLine(await scopedDbContext.Database.CanConnectAsync() ? "Connected!" : "Could not connect.");
+
+    if (scopedDbContext.Database.IsRelational())
+    {
+        await scopedDbContext.Database.MigrateAsync();
+    }
 }
 
 app.UseCors("AllowFrontend");
