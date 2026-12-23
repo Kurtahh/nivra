@@ -1,0 +1,15 @@
+# GRAFANA_DASHBOARDS_PATH is /var/lib/grafana/dashboards in Docker Compose.
+# For local Grafana runs, point it at the absolute path of this repository's
+# monitoring/grafana/dashboards directory.
+apiVersion: 1
+
+providers:
+  - name: nivra
+    orgId: 1
+    folder: Nivra
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: $GRAFANA_DASHBOARDS_PATH

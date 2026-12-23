@@ -1,0 +1,15 @@
+# PROMETHEUS_URL defaults to http://localhost:9090 for local Grafana runs and
+# is set to http://prometheus:9090 inside Docker Compose.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: $PROMETHEUS_URL
+    isDefault: true
+    editable: false
+    jsonData:
+      httpMethod: POST
+      timeInterval: 5s

@@ -1,0 +1,100 @@
+groups:
+  - name: nivra-api
+    interval: 5s
+    rules:
+      - alert: NivraApiDown
+        expr: up{job="nivra-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: nivra-platform
+        annotations:
+          summary: "Nivra API is down"
+          description: "Prometheus has been unable to scrape the nivra-api target (job={{ $labels.job }}) for more than 1 minute. Check that the API process is running and that GET /metrics responds on port 5207."
+          runbook_url: "monitoring/README.md#alerts"
+
+      - alert: NivraDatabaseDisconnected
+        expr: nivra_database_connected{job="nivra-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: nivra-platform
+        annotations:
+          summary: "Nivra API cannot reach the database"
+          description: "nivra_database_connected has reported 0 for more than 1 minute. The API is running but its database health check is failing; verify PostgreSQL/Supabase connectivity and credentials."
+          runbook_url: "monitoring/README.md#alerts"
+
+      - alert: NivraHighErrorRate
+        expr: >-
+          sum(rate(http_server_request_duration_seconds_count{job="nivra-api",http_route!="/metrics",http_response_status_code=~"5.."}[5m]))
+          /
+          clamp_min(sum(rate(http_server_request_duration_seconds_count{job="nivra-api",http_route!="/metrics"}[5m])), 1e-9)
+          > 0.05
+        for: 2m
+        labels:
+          severity: critical
+          team: nivra-platform
+        annotations:
+          summary: "Nivra API 5xx error rate above 5%"
+          description: "More than 5% of non-/metrics HTTP responses from nivra-api have been 5xx over the last 5 minutes, sustained for 2 minutes. Inspect API logs and the failing route's status codes."
+          runbook_url: "monitoring/README.md#alerts"
+
+      - alert: NivraHighLatencyP95
+        expr: >-
+          histogram_quantile(0.95,
+            sum by (le) (
+              rate(http_server_request_duration_seconds_bucket{job="nivra-api",http_route!="/metrics"}[5m])
+            )
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+          team: nivra-platform
+        annotations:
+          summary: "Nivra API p95 latency above 1s"
+          description: "The 95th percentile HTTP request duration for non-/metrics routes has exceeded 1 second over the last 5 minutes, sustained for 5 minutes."
+          runbook_url: "monitoring/README.md#alerts"
+
+      - alert: NivraChatQueueBacklog
+        expr: chat_messages_queue_depth{job="nivra-api"} > 50
+        for: 2m
+        labels:
+          severity: warning
+          team: nivra-platform
+        annotations:
+          summary: "Nivra chat message queue backlog above 50"
+          description: "chat_messages_queue_depth has been above 50 for 2 minutes. The background chat processing worker may be stalled or overloaded."
+          runbook_url: "monitoring/README.md#alerts"
+
+      - alert: NivraChatProcessingFailures
+        expr: sum(rate(chat_messages_failed_total{job="nivra-api"}[5m])) > 0
+        for: 2m
+        labels:
+          severity: warning
+          team: nivra-platform
+        annotations:
+          summary: "Nivra chat messages are failing to process"
+          description: "The rate of chat_messages_failed_total has been above zero for 2 minutes. Check chat processing logs for exceptions."
+          runbook_url: "monitoring/README.md#alerts"
+
+      - alert: NivraHighMemoryUsage
+        expr: nivra_process_memory_working_set_bytes{job="nivra-api"} > 536870912
+        for: 5m
+        labels:
+          severity: warning
+          team: nivra-platform
+        annotations:
+          summary: "Nivra API memory usage above 512 MiB"
+          description: "nivra_process_memory_working_set_bytes has exceeded 512 MiB (536870912 bytes) for 5 minutes. Look for leaks or large request payloads."
+          runbook_url: "monitoring/README.md#alerts"
+
+      - alert: NivraHighCpuUsage
+        expr: nivra_process_cpu_utilization_percent{job="nivra-api"} > 80
+        for: 5m
+        labels:
+          severity: warning
+          team: nivra-platform
+        annotations:
+          summary: "Nivra API CPU utilization above 80%"
+          description: "nivra_process_cpu_utilization_percent has been above 80% for 5 minutes. Inspect request load and hot paths."
+          runbook_url: "monitoring/README.md#alerts"

@@ -1,0 +1,41 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: nivra-webhook
+  group_by:
+    - alertname
+    - severity
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 4h
+
+receivers:
+  - name: nivra-webhook
+    # Placeholder local webhook receiver. Replace with Slack/email before
+    # relying on this for real notifications.
+    webhook_configs:
+      - url: http://host.docker.internal:5001/alerts
+        send_resolved: true
+
+# Example Slack receiver (uncomment after adding credentials):
+#
+# receivers:
+#   - name: nivra-slack
+#     slack_configs:
+#       - api_url: https://hooks.slack.com/services/REPLACE/ME
+#         channel: '#nivra-alerts'
+#         send_resolved: true
+#         title: '{{ .CommonLabels.alertname }}'
+#         text: '{{ range .Alerts }}{{ .Annotations.summary }}{{ end }}'
+#
+# Example email receiver:
+#
+#   - name: nivra-email
+#     email_configs:
+#       - to: oncall@example.com
+#         from: alertmanager@example.com
+#         smarthost: smtp.example.com:587
+#         auth_username: alertmanager@example.com
+#         auth_password: CHANGE_ME
+#         send_resolved: true
