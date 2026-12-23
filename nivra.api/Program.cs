@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using backend.Controllers;
 using backend.Interfaces;
 using backend.Repositories;
 using backend.Services;
@@ -8,7 +9,7 @@ using backend.DataStructures;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 using OpenTelemetry;
-
+using OpenTelemetry.Resources;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -43,39 +44,36 @@ builder.Services.AddScoped(typeof(IShopRepository<>), typeof(ShopRepository<>));
 builder.Services.AddScoped<ISkinService, SkinService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddSingleton<MessageMetrics>();
 
 
 
 // OpenTelemetry setup 
 
-// Custom metrics for application
-var sentMessageMeter = new Meter("OtPrGrYa.Example", "1.0.0");
-var countSentMessages = sentMessageMeter.CreateCounter<int>("messages.count",
-    description: "Counts the number of messages sent.");
-// Custom Activity source for application
-var messageActivitySource = new ActivitySource("OtPrGrJa.Example");
+
+var otel = builder.Services.AddOpenTelemetry();
+
+// Configure OpenTelemetry Resources with the application name
+otel.ConfigureResource(resource => resource
+    .AddService(serviceName: builder.Environment.ApplicationName));
+
+// Add Metrics for ASP.NET Core and our custom metrics and export to Prometheus
+otel.WithMetrics(metrics => metrics
+    // Metrics provided by OpenTelemetry
+    .AddAspNetCoreInstrumentation()
+    .AddMeter(MessageMetrics.MeterName)
+    // Metrics provided by ASP.NET Core in .NET 8
+    .AddMeter("Microsoft.AspNetCore.Hosting")
+    .AddMeter("Microsoft.AspNetCore.Server.Kestrel")
+    // Metrics provided by System.Net libraries
+    .AddMeter("System.Net.Http")
+    .AddMeter("System.Net.NameResolution")
+    .AddPrometheusExporter());
 
 
 
-var telemetry = builder.Services.AddOpenTelemetry()
-    .WithMetrics(metrics => metrics
-        .AddAspNetCoreInstrumentation()
-        .AddMeter("System.Runtime"))
-    .WithTracing(tracing => tracing
-        .AddAspNetCoreInstrumentation(options =>
-            options.Filter = context => !context.Request.Path.StartsWithSegments("/health")
-        )
-    )
-    .WithLogging(_ => { },
-        logging => logging.IncludeFormattedMessage = true);
 
-if (builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] is not null)
-{
-    telemetry.UseOtlpExporter();
-}
-      
-    
-    
+
 
 
 builder.Services.AddSingleton<IBackgroundTaskQueue, BackgroundTaskQueue>();
@@ -89,6 +87,9 @@ await using (var dbConnectCheck = app.Services.CreateAsyncScope())
     var scopedDbContext = dbConnectCheck.ServiceProvider.GetRequiredService<AppDbContext>();
     Console.WriteLine(await scopedDbContext.Database.CanConnectAsync() ? "Connected!" : "Could not connect.");
 }
+
+// Configure the Prometheus scraping endpoint
+app.MapPrometheusScrapingEndpoint();
 
 app.UseCors("AllowFrontend");
 
@@ -104,4 +105,8 @@ app.MapControllers();
 
 app.Run();
 
-public partial class Program { }
+public partial class Program
+{
+    
+    
+}
