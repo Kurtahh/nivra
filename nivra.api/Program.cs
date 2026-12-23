@@ -1,8 +1,16 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+using backend.Controllers;
 using backend.Interfaces;
 using backend.Repositories;
 using backend.Services;
 using Microsoft.EntityFrameworkCore;
 using backend.DataStructures;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
+using OpenTelemetry;
+using OpenTelemetry.Resources;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,8 +44,36 @@ builder.Services.AddScoped(typeof(IShopRepository<>), typeof(ShopRepository<>));
 builder.Services.AddScoped<ISkinService, SkinService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
-builder.Services.AddScoped<IBlogRepo, BlogRepo>();
-builder.Services.AddScoped<IBlogService, BlogService>();
+builder.Services.AddSingleton<MessageMetrics>();
+
+
+
+// OpenTelemetry setup 
+
+
+var otel = builder.Services.AddOpenTelemetry();
+
+// Configure OpenTelemetry Resources with the application name
+otel.ConfigureResource(resource => resource
+    .AddService(serviceName: builder.Environment.ApplicationName));
+
+// Add Metrics for ASP.NET Core and our custom metrics and export to Prometheus
+otel.WithMetrics(metrics => metrics
+    // Metrics provided by OpenTelemetry
+    .AddAspNetCoreInstrumentation()
+    .AddMeter(MessageMetrics.MeterName)
+    // Metrics provided by ASP.NET Core in .NET 8
+    .AddMeter("Microsoft.AspNetCore.Hosting")
+    .AddMeter("Microsoft.AspNetCore.Server.Kestrel")
+    // Metrics provided by System.Net libraries
+    .AddMeter("System.Net.Http")
+    .AddMeter("System.Net.NameResolution")
+    .AddPrometheusExporter());
+
+
+
+
+
 
 builder.Services.AddScoped<IFriendRepo, FriendRepo>();
 builder.Services.AddScoped<IFriendService, FriendService>();
@@ -59,6 +95,9 @@ await using (var dbConnectCheck = app.Services.CreateAsyncScope())
     }
 }
 
+// Configure the Prometheus scraping endpoint
+app.MapPrometheusScrapingEndpoint();
+
 app.UseCors("AllowFrontend");
 
 if (app.Environment.IsDevelopment())
@@ -73,4 +112,7 @@ app.MapControllers();
 
 app.Run();
 
-public partial class Program { }
+public partial class Program
+{
+    
+}

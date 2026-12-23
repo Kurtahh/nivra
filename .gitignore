@@ -42,6 +42,7 @@ project.fragment.lock.json
 appsettings.Development.json
 coverage-results/
 coveragereport/
+TestResults/
 
 # --- .NET / Tests ---
 TestResults/
