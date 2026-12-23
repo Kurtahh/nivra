@@ -7,3 +7,6 @@ public partial class InitialCreate { }
 
 [ExcludeFromCodeCoverage]
 partial class AppDbContextModelSnapshot { }
+
+[ExcludeFromCodeCoverage]
+public partial class AddBlogPosts { }
