@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using backend.Interfaces;
 using backend.Repositories;
@@ -6,8 +7,8 @@ using Microsoft.EntityFrameworkCore;
 using backend.DataStructures;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
-using Npgsql;
 using OpenTelemetry;
+
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -46,8 +47,13 @@ builder.Services.AddScoped<IAccountService, AccountService>();
 
 
 // OpenTelemetry setup 
+
+// Custom metrics for application
 var sentMessageMeter = new Meter("OtPrGrYa.Example", "1.0.0");
-var countSentMessages = new 
+var countSentMessages = sentMessageMeter.CreateCounter<int>("messages.count",
+    description: "Counts the number of messages sent.");
+// Custom Activity source for application
+var messageActivitySource = new ActivitySource("OtPrGrJa.Example");
 
 
 
