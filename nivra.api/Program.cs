@@ -36,9 +36,8 @@ builder.Services.AddScoped(typeof(IShopRepository<>), typeof(ShopRepository<>));
 builder.Services.AddScoped<ISkinService, SkinService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
-
-builder.Services.AddScoped<BlogRepo>();
-builder.Services.AddScoped<BlogService>();
+builder.Services.AddScoped<IBlogRepo, BlogRepo>();
+builder.Services.AddScoped<IBlogService, BlogService>();
 
 builder.Services.AddScoped<IFriendRepo, FriendRepo>();
 builder.Services.AddScoped<IFriendService, FriendService>();
