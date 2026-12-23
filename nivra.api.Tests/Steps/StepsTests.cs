@@ -75,7 +75,7 @@ public class StepsTests
         var repository = new Mock<IStepsRepo>();
         var service = new StepsService(repository.Object);
 
-        await Assert.ThrowsAsync<ArgumentException>(() => service.LogStepsAsync(stepCount, 1));
+        await Assert.ThrowsAsync<InvalidStepCountException>(() => service.LogStepsAsync(stepCount, 1));
 
         repository.Verify(item => item.EntryByDateAsync(It.IsAny<DateOnly>(), It.IsAny<long>()), Times.Never);
     }
@@ -123,7 +123,7 @@ public class StepsTests
         var service = new Mock<IStepsService>();
         service
             .Setup(item => item.LogStepsAsync(0, 1))
-            .ThrowsAsync(new ArgumentException("Your step count must exceed 0"));
+            .ThrowsAsync(new InvalidStepCountException(0));
         var controller = new StepsController(service.Object);
 
         var result = await controller.CreateStepEntry(
