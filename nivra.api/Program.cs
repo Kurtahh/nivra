@@ -75,6 +75,8 @@ otel.WithMetrics(metrics => metrics
 
 
 
+builder.Services.AddScoped<IFriendRepo, FriendRepo>();
+builder.Services.AddScoped<IFriendService, FriendService>();
 
 builder.Services.AddSingleton<IBackgroundTaskQueue, BackgroundTaskQueue>();
 

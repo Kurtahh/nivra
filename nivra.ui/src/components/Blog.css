@@ -1,0 +1,196 @@
+﻿.blog-page {
+    max-width: 860px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.blog-page h1 {
+    font-size: clamp(1.6rem, 4vw, 2.1rem);
+    color: var(--color-text);
+}
+
+.blog-page > p {
+    color: var(--color-muted);
+}
+
+.blog-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.blog-form h2,
+.blog-posts h2 {
+    color: var(--color-text);
+    font-size: 1.25rem;
+}
+
+.blog-form label {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-muted);
+}
+
+.blog-form input,
+.blog-form textarea,
+.blog-form select {
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--color-text);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.blog-form input:focus,
+.blog-form textarea:focus,
+.blog-form select:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.blog-form textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.blog-form button {
+    align-self: flex-start;
+}
+
+.blog-posts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.blog-post {
+    padding: var(--space-4);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.blog-post h3 {
+    margin-bottom: var(--space-2);
+    color: var(--color-text);
+    font-size: 1.15rem;
+}
+
+.blog-post > p {
+    margin-bottom: var(--space-2);
+    overflow-wrap: anywhere;
+}
+
+.blog-category {
+    display: inline-block;
+    padding: 4px 10px;
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent-strong);
+    border-radius: var(--radius-pill);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.blog-post-info {
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+.blog-post button {
+    margin-top: var(--space-2);
+    padding: 7px 14px;
+    color: var(--color-danger);
+    background-color: transparent;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    font-size: 0.85rem;
+}
+
+.blog-post button:hover:not(:disabled) {
+    color: #ffffff;
+    background-color: var(--color-danger);
+}
+
+.blog-page > p[role="alert"] {
+    color: var(--color-danger);
+    font-weight: 600;
+}
+
+@media (max-width: 600px) {
+    .blog-form {
+        padding: var(--space-4);
+    }
+
+    .blog-form button {
+        width: 100%;
+    }
+}
+
+.blog-filter {
+    width: 100%;
+    max-width: 220px;
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--color-text);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.blog-empty {
+    padding: var(--space-5);
+    text-align: center;
+    color: var(--color-muted);
+    background-color: var(--color-surface-muted);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-md);
+}
+.blog-error {
+    color: var(--color-danger);
+    padding: var(--space-3);
+}
+.character-count {
+    margin-top: -3px;
+    margin-bottom: 15px;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+    text-align: right;
+}
+
+.blog-post .blog-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.blog-post .blog-author:hover:not(:disabled) {
+    background: none;
+    color: inherit;
+    box-shadow: none;
+    transform: none;
+}
+
+.blog-post .blog-author:hover:not(:disabled) .blog-author-name {
+    text-decoration: underline;
+}
