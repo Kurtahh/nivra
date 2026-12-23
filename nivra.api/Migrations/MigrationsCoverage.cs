@@ -10,3 +10,6 @@ partial class AppDbContextModelSnapshot { }
 
 [ExcludeFromCodeCoverage]
 public partial class AddBlogPosts { }
+
+[ExcludeFromCodeCoverage]
+public partial class AddFriendships { }
