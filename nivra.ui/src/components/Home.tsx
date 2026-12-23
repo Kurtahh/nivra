@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {Session} from "../classes/Session.ts";
 import {readCachedAvatar} from "../classes/ShopApi.ts";
@@ -11,6 +11,11 @@ export default function Home() {
     const [todaySteps, setTodaySteps] = useState(currentSession.getTodaySteps());
     const userId = Number(currentSession.getId());
     const avatar = readCachedAvatar(userId);
+    useEffect(() => { // Steps aren't saved with the login, so load them whenever the page opens.
+        Session.instance.fetchTodaySteps()
+            .then(setTodaySteps)
+            .catch(() => console.error("Could not load today's steps."));
+    }, []);
 
 
     return (
