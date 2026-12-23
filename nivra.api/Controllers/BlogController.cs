@@ -1,33 +1,33 @@
-﻿using backend.Models.Requests;
-using backend.Services;
+using backend.Interfaces;
+using backend.Models.Requests;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class BlogController : ControllerBase
+    public class BlogController : ControllerBase, IBlogController
     {
-        private readonly BlogService _blogService;
+        private readonly IBlogService _blogService;
 
-        public BlogController(BlogService blogService)
+        public BlogController(IBlogService blogService)
         {
             _blogService = blogService;
         }
 
         [HttpGet]
-        public IActionResult GetAllPosts()
+        public async Task<IActionResult> GetAllPosts()
         {
-            var posts = _blogService.GetAllPosts();
+            var posts = await _blogService.GetAllPostsAsync();
             return Ok(posts);
         }
 
         [HttpPost]
-        public IActionResult CreatePost([FromBody] CreateBlogPostRequest request)
+        public async Task<IActionResult> CreatePost([FromBody] CreateBlogPostRequest request)
         {
             try
             {
-                _blogService.CreatePost(request);
+                await _blogService.CreatePostAsync(request);
                 return Ok("Post created successfully.");
             }
             catch (ArgumentException e)
@@ -35,11 +35,11 @@ namespace backend.Controllers
                 return BadRequest(e.Message);
             }
         }
-        
+
         [HttpDelete("{postId}")]
-        public IActionResult DeletePost(int postId, [FromQuery] int userId)
+        public async Task<IActionResult> DeletePost(int postId, [FromQuery] int userId)
         {
-            bool deleted = _blogService.DeletePost(postId, userId);
+            bool deleted = await _blogService.DeletePostAsync(postId, userId);
 
             if (!deleted)
                 return NotFound("Post not found or you cannot delete it.");

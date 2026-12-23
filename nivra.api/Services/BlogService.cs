@@ -1,32 +1,46 @@
-﻿using backend.Enums;
+using backend.Interfaces;
 using backend.Models;
 using backend.Models.Requests;
-using backend.Repositories;
+using backend.Models.Responses;
 
 namespace backend.Services
 {
-    public class BlogService
+    public class BlogService : IBlogService
     {
-        private readonly BlogRepo _blogRepository;
+        private readonly IBlogRepo _blogRepository;
+        private readonly ISkinService _skinService;
 
-        public BlogService(BlogRepo blogRepository)
+        public BlogService(IBlogRepo blogRepository, ISkinService skinService)
         {
             _blogRepository = blogRepository;
+            _skinService = skinService;
         }
 
-        public List<BlogPost> GetAllPosts()
+        public async Task<List<BlogPostResponse>> GetAllPostsAsync()
         {
-            return _blogRepository.GetAll();
+            List<BlogPost> posts = await _blogRepository.GetAllAsync();
+
+            var skins = new Dictionary<int, string>();
+            foreach (int userId in posts.Select(p => p.UserId).Distinct())
+            {
+                skins[userId] = await _skinService.GetEquippedSkinNameAsync(userId);
+            }
+
+            return posts
+                .Select(p => new BlogPostResponse(
+                    p.Id, p.Title, p.Content, p.Category, p.CreatedAt,
+                    p.UserId, p.Username, skins[p.UserId]))
+                .ToList();
         }
 
-        public void CreatePost(CreateBlogPostRequest request)
+        public async Task CreatePostAsync(CreateBlogPostRequest request)
         {
             if (string.IsNullOrWhiteSpace(request.Title))
                 throw new ArgumentException("Post title cannot be empty.");
 
             if (string.IsNullOrWhiteSpace(request.Content))
                 throw new ArgumentException("Post cannot be empty.");
-            
+
             if (request.Title.Length > 100)
                 throw new ArgumentException("Title cannot exceed 100 characters.");
 
@@ -36,7 +50,7 @@ namespace backend.Services
             if (!Enum.IsDefined(request.Category))
                 throw new ArgumentException("Invalid blog category.");
 
-            var user = _blogRepository.GetUser(request.UserId);
+            var user = await _blogRepository.GetUserAsync(request.UserId);
 
             if (user == null)
                 throw new ArgumentException("User not found");
@@ -50,11 +64,12 @@ namespace backend.Services
                 Username = user.Username
             };
 
-            _blogRepository.Add(post);
+            await _blogRepository.AddAsync(post);
         }
-        public bool DeletePost(int postId, int userId)
+
+        public async Task<bool> DeletePostAsync(int postId, int userId)
         {
-            return _blogRepository.Delete(postId, userId);
+            return await _blogRepository.DeleteAsync(postId, userId);
         }
     }
 }
