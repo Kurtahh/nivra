@@ -1,4 +1,4 @@
-
+const STORAGE_KEY = "nivra-session";
 
 export class Session {
     static #instance: Session; 
@@ -10,6 +10,23 @@ export class Session {
         this.username = ""
         this.id = 0;
         this.todaySteps = 0;
+        this.restore();
+   }
+
+   // Loads the saved login after a page reload.
+   private restore() {
+        const saved = sessionStorage.getItem(STORAGE_KEY);
+        if (!saved) {
+            return;
+        }
+
+        try {
+            const { username, id } = JSON.parse(saved);
+            this.username = username ?? "";
+            this.id = Number(id) || 0;
+        } catch {
+            sessionStorage.removeItem(STORAGE_KEY);
+        }
    }
    
    
@@ -19,6 +36,10 @@ export class Session {
        }
        return Session.#instance;
    }
+
+    public isLoggedIn(): boolean {
+        return Number(this.id) > 0;
+    }
    
     public getId(): Number {
         return this.id;
@@ -36,6 +57,7 @@ export class Session {
         
        this.username = username;
        this.id = id;
+       sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ username, id }));
        this.todaySteps = await this.fetchTodaySteps().then(num => {
            return num
        })
