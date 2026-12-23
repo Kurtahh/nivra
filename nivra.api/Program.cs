@@ -40,6 +40,8 @@ builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<BlogRepo>();
 builder.Services.AddScoped<BlogService>();
 
+builder.Services.AddScoped<IFriendRepo, FriendRepo>();
+builder.Services.AddScoped<IFriendService, FriendService>();
 
 builder.Services.AddSingleton<IBackgroundTaskQueue, BackgroundTaskQueue>();
 
