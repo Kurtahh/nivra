@@ -169,3 +169,28 @@
     font-size: 0.8rem;
     text-align: right;
 }
+
+.blog-post .blog-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.blog-post .blog-author:hover:not(:disabled) {
+    background: none;
+    color: inherit;
+    box-shadow: none;
+    transform: none;
+}
+
+.blog-post .blog-author:hover:not(:disabled) .blog-author-name {
+    text-decoration: underline;
+}
