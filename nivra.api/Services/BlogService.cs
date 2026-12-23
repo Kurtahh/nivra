@@ -1,6 +1,8 @@
-﻿using backend.Enums;
+using backend.Enums;
+using backend.Interfaces;
 using backend.Models;
 using backend.Models.Requests;
+using backend.Models.Responses;
 using backend.Repositories;
 
 namespace backend.Services
@@ -8,15 +10,35 @@ namespace backend.Services
     public class BlogService
     {
         private readonly BlogRepo _blogRepository;
+        private readonly ISkinService _skinService;
 
-        public BlogService(BlogRepo blogRepository)
+        public BlogService(BlogRepo blogRepository, ISkinService skinService)
         {
             _blogRepository = blogRepository;
+            _skinService = skinService;
         }
 
+        // Kept until nothing (tests included) calls it any more.
         public List<BlogPost> GetAllPosts()
         {
             return _blogRepository.GetAll();
+        }
+
+        public async Task<List<BlogPostResponse>> GetAllPostsAsync()
+        {
+            List<BlogPost> posts = _blogRepository.GetAll();
+
+            var skins = new Dictionary<int, string>();
+            foreach (int userId in posts.Select(p => p.UserId).Distinct())
+            {
+                skins[userId] = await _skinService.GetEquippedSkinNameAsync(userId);
+            }
+
+            return posts
+                .Select(p => new BlogPostResponse(
+                    p.Id, p.Title, p.Content, p.Category, p.CreatedAt,
+                    p.UserId, p.Username, skins[p.UserId]))
+                .ToList();
         }
 
         public void CreatePost(CreateBlogPostRequest request)

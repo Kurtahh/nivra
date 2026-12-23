@@ -1,4 +1,4 @@
-﻿using backend.Models.Requests;
+using backend.Models.Requests;
 using backend.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,9 +16,9 @@ namespace backend.Controllers
         }
 
         [HttpGet]
-        public IActionResult GetAllPosts()
+        public async Task<IActionResult> GetAllPosts()
         {
-            var posts = _blogService.GetAllPosts();
+            var posts = await _blogService.GetAllPostsAsync();
             return Ok(posts);
         }
 

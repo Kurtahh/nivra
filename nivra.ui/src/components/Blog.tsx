@@ -1,5 +1,7 @@
-﻿import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Session } from "../classes/Session.ts";
+import { skinIcon } from "../classes/ShopApi.ts";
+import ProfilePopup from "./ProfilePopup.tsx";
 import "./Blog.css";
 
 interface BlogPost {
@@ -10,6 +12,7 @@ interface BlogPost {
     createdAt: string;
     userId: number;
     username: string;
+    equippedSkin: string;
 }
 
 export default function Blog() {
@@ -21,6 +24,7 @@ export default function Blog() {
     const [selectedCategory, setSelectedCategory] = useState("All");
     const [isLoading, setIsLoading] = useState(true);
     const [loadError, setLoadError] = useState("");
+    const [profileUsername, setProfileUsername] = useState<string | null>(null);
 
     const session = Session.instance;
 
@@ -204,7 +208,18 @@ export default function Blog() {
                             <h3>{post.title}</h3>
                             <p>{post.content}</p>
                             <p className="blog-category">Category: {post.category}</p>
-                            <p className="blog-post-info">By {post.username}</p>
+                            <p className="blog-post-info">
+                                By{" "}
+                                <button
+                                    type="button"
+                                    className="blog-author"
+                                    onClick={() => setProfileUsername(post.username)}
+                                    aria-label={`Open ${post.username}'s profile`}
+                                >
+                                    <span aria-hidden="true">{skinIcon(post.equippedSkin)}</span>
+                                    <span className="blog-author-name">{post.username}</span>
+                                </button>
+                            </p>
                             <p className="blog-post-info">
                                 {new Date(post.createdAt).toLocaleDateString()}
                             </p>
@@ -218,6 +233,13 @@ export default function Blog() {
                     ))
                 )}
             </div>
+
+            {profileUsername !== null && (
+                <ProfilePopup
+                    username={profileUsername}
+                    onClose={() => setProfileUsername(null)}
+                />
+            )}
         </div>
     );
 }
