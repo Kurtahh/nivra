@@ -1,0 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+
+namespace backend.Migrations;
+
+[ExcludeFromCodeCoverage]
+public partial class InitialCreate { }
+
+[ExcludeFromCodeCoverage]
+partial class AppDbContextModelSnapshot { }
